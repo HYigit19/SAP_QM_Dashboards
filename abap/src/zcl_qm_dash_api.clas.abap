@@ -1,6 +1,8 @@
-"! SAP QM Dashboards: HTTP-Dienst (SICF) für die Webanwendung.
-"! Liefert die Seite und eine nur lesende Schnittstelle auf QM-Tabellen:
-"!   GET  .../              Seite (ZCL_QM_DASH_UI)
+"! SAP QM Dashboards: HTTP-Dienst (SICF) für die Webanwendungen.
+"! Liefert drei Seiten und eine nur lesende Schnittstelle auf QM-Tabellen:
+"!   GET  .../              Dashboards und Abfrage-Baukasten (ZCL_QM_DASH_UI)
+"!   GET  .../check/        QM Health Check (ZCL_QM_CHECK_UI)
+"!   GET  .../ask/          QM Fragen in normaler Sprache (ZCL_QM_ASK_UI)
 "!   GET  .../api/info      Benutzer, System, Mandant, Sprache
 "!   GET  .../api/tables    Tabellenkatalog mit Text und Schlüsselfeldern
 "!   GET  .../api/fields    Felder einer Tabelle (?table=QALS)
@@ -23,6 +25,8 @@ CLASS zcl_qm_dash_api DEFINITION PUBLIC FINAL CREATE PUBLIC.
              la TYPE string,   " Alias der schon vorhandenen Tabelle
              lf TYPE string,   " Feld dort
              rf TYPE string,   " Feld der neuen Tabelle
+             c  TYPE abap_bool, " X = fester Wert statt Feld (z. B. Löschkennzeichen leer)
+             v  TYPE string,   " der feste Wert
            END OF ty_cond,
            ty_conds TYPE STANDARD TABLE OF ty_cond WITH EMPTY KEY,
            BEGIN OF ty_join,
@@ -41,7 +45,7 @@ CLASS zcl_qm_dash_api DEFINITION PUBLIC FINAL CREATE PUBLIC.
            BEGIN OF ty_filt,
              a  TYPE string,
              f  TYPE string,
-             op TYPE string,      " EQ NE GT GE LT LE CP NP BT IN EMPTY FILLED
+             op TYPE string,      " EQ NE GT GE LT LE CP NP BT IN EMPTY FILLED NULL NOTNULL
              v  TYPE string,
              v2 TYPE string,
            END OF ty_filt,
@@ -174,6 +178,10 @@ CLASS zcl_qm_dash_api IMPLEMENTATION.
         CASE lv_path.
           WHEN '' OR '/' OR '/index.html'.
             send( iv_body = zcl_qm_dash_ui=>get( ) iv_type = 'text/html; charset=utf-8' ).
+          WHEN '/check' OR '/check/' OR '/check/index.html'.
+            send( iv_body = zcl_qm_check_ui=>get( ) iv_type = 'text/html; charset=utf-8' ).
+          WHEN '/ask' OR '/ask/' OR '/ask/index.html'.
+            send( iv_body = zcl_qm_ask_ui=>get( ) iv_type = 'text/html; charset=utf-8' ).
           WHEN '/api/info'.
             send( info_json( ) ).
           WHEN '/api/tables'.
@@ -235,7 +243,7 @@ CLASS zcl_qm_dash_api IMPLEMENTATION.
     ENDLOOP.
 
     " 2. Dazu Tabellen aus Nachbargebieten, die man für QM-Auswertungen braucht
-    SPLIT 'QMEL QMFE QMSM QMUR QMMA QMIH TQ80 TQ80_T IHPA PLKO PLPO PLAS MAPL MARA MAKT MARC MCH1 LFA1 KNA1 T001W CRHD CRTX JEST TJ02T TJ30T AUFK EKKO EKPO T006A'
+    SPLIT 'QMEL QMFE QMSM QMUR QMMA QMIH TQ80 TQ80_T IHPA PLKO PLPO PLAS MAPL MARA MAKT MARC MARD MCH1 LFA1 KNA1 T001W CRHD CRTX JEST TJ02T TJ30T AUFK EKKO EKPO T006A QMAT QINF TQ30 TQ32'
       AT ' ' INTO TABLE DATA(lt_extra).
     LOOP AT lt_extra INTO DATA(lv_extra).
       APPEND CONV tabname( lv_extra ) TO lt_cand.
@@ -561,15 +569,22 @@ CLASS zcl_qm_dash_api IMPLEMENTATION.
              && |{ lv_jtab } AS { lv_alias } ON|.
       DATA(lv_first) = abap_true.
       LOOP AT ls_join-cond INTO DATA(ls_cond).
-        DATA(lv_la) = to_upper( condense( ls_cond-la ) ).
-        READ TABLE lt_alias INTO DATA(ls_left) WITH KEY alias = lv_la.
-        IF sy-subrc <> 0.
-          fail( |Die Verknüpfung mit { lv_jtab } verweist auf die unbekannte Tabelle { lv_la }.| ).
-        ENDIF.
-        DATA(ls_lf) = field( iv_tab = ls_left-tab iv_field = ls_cond-lf ).
         DATA(ls_rf) = field( iv_tab = lv_jtab iv_field = ls_cond-rf ).
+        DATA(lv_right) = ``.
+        IF ls_cond-c = abap_true.
+          " fester Wert, zum Beispiel Löschkennzeichen leer oder ein bestimmter Status
+          lv_right = literal( is_field = ls_rf iv_value = ls_cond-v ).
+        ELSE.
+          DATA(lv_la) = to_upper( condense( ls_cond-la ) ).
+          READ TABLE lt_alias INTO DATA(ls_left) WITH KEY alias = lv_la.
+          IF sy-subrc <> 0.
+            fail( |Die Verknüpfung mit { lv_jtab } verweist auf die unbekannte Tabelle { lv_la }.| ).
+          ENDIF.
+          DATA(ls_lf) = field( iv_tab = ls_left-tab iv_field = ls_cond-lf ).
+          lv_right = |{ lv_la }~{ ls_lf-fieldname }|.
+        ENDIF.
         lv_from = lv_from && COND string( WHEN lv_first = abap_true THEN ` ` ELSE ` AND ` )
-               && |{ lv_alias }~{ ls_rf-fieldname } = { lv_la }~{ ls_lf-fieldname }|.
+               && |{ lv_alias }~{ ls_rf-fieldname } = { lv_right }|.
         lv_first = abap_false.
       ENDLOOP.
       APPEND VALUE #( alias = lv_alias tab = lv_jtab ) TO lt_alias.
@@ -707,6 +722,11 @@ CLASS zcl_qm_dash_api IMPLEMENTATION.
               OR ls_ff-datatype = 'DEC' OR ls_ff-datatype = 'CURR' OR ls_ff-datatype = 'QUAN' OR ls_ff-datatype = 'FLTP' THEN `0`
             ELSE `''` ).
           lv_line = |{ lv_fref } { COND string( WHEN lv_op = 'EMPTY' THEN `=` ELSE `<>` ) } { lv_init }|.
+        WHEN 'NULL'.
+          " kein Treffer in einer Tabelle, die mit „auch ohne Treffer“ verknüpft ist
+          lv_line = |{ lv_fref } IS NULL|.
+        WHEN 'NOTNULL'.
+          lv_line = |{ lv_fref } IS NOT NULL|.
         WHEN OTHERS.
           fail( |Unbekannter Vergleich { lv_op }.| ).
       ENDCASE.
@@ -733,12 +753,29 @@ CLASS zcl_qm_dash_api IMPLEMENTATION.
     CREATE DATA lr_tab TYPE HANDLE lo_tab.
     ASSIGN lr_tab->* TO <lt_res>.
 
+    " Listen mit Komma trennen (aktuelle Schreibweise von ABAP SQL)
+    LOOP AT lt_sel ASSIGNING FIELD-SYMBOL(<lv_sel>).
+      IF sy-tabix < lines( lt_sel ).
+        <lv_sel> = <lv_sel> && `,`.
+      ENDIF.
+    ENDLOOP.
+    LOOP AT lt_grp ASSIGNING FIELD-SYMBOL(<lv_grp>).
+      IF sy-tabix < lines( lt_grp ).
+        <lv_grp> = <lv_grp> && `,`.
+      ENDIF.
+    ENDLOOP.
+    LOOP AT lt_ord ASSIGNING FIELD-SYMBOL(<lv_ord>).
+      IF sy-tabix < lines( lt_ord ).
+        <lv_ord> = <lv_ord> && `,`.
+      ENDIF.
+    ENDLOOP.
+
     SELECT (lt_sel) FROM (lv_from)
-      INTO TABLE <lt_res>
-      UP TO lv_read ROWS
       WHERE (lt_whr)
       GROUP BY (lt_grp)
-      ORDER BY (lt_ord).
+      ORDER BY (lt_ord)
+      INTO TABLE @<lt_res>
+      UP TO @lv_read ROWS.
 
     DATA(lv_more) = xsdbool( lines( <lt_res> ) > lv_max ).
     IF lv_more = abap_true.

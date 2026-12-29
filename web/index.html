@@ -22,6 +22,9 @@ button,input,select{font:inherit;color:inherit}
 .nav button{border:0;background:none;padding:10px 12px;min-height:44px;border-radius:8px;cursor:pointer;color:var(--muted);font-weight:600}
 .nav button:hover{background:var(--line)}
 .nav button[aria-current=page]{background:var(--primary-soft);color:var(--primary)}
+.apps{display:flex;gap:2px;border:1px solid var(--border);border-radius:10px;padding:2px}
+.apps a{display:flex;align-items:center;min-height:40px;padding:6px 12px;border-radius:8px;color:var(--muted);font-weight:600;font-size:14px;text-decoration:none}
+.apps a:hover{background:var(--line)} .apps a[aria-current=page]{background:var(--fg);color:#fff}
 .sys{margin-left:auto;color:var(--muted);font-size:14px}
 main{padding:20px;max-width:1500px;margin:0 auto}
 h1{font-size:24px;margin:0 0 4px} h2{font-size:17px;margin:0} .sub{color:var(--muted);margin:0 0 16px}
@@ -73,6 +76,7 @@ dialog{border:1px solid var(--border);border-radius:12px;padding:20px;width:min(
 <body>
 <header class="top">
   <div class="brand"><b>QM</b>Dashboards</div>
+  <nav class="apps" id="apps" aria-label="Anwendungen"></nav>
   <nav class="nav" id="nav" aria-label="Ansichten"></nav>
   <div class="sys" id="sys"></div>
 </header>
@@ -82,7 +86,7 @@ dialog{border:1px solid var(--border);border-radius:12px;padding:20px;width:min(
 <script>
 'use strict';
 /* ---------- Grundlagen ---------- */
-const BASE = location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
+const BASE = location.pathname.replace(/(index|check|ask)\.html$/, '').replace(/(check|ask)\/?$/, '').replace(/\/?$/, '/');
 const KEEP = new URLSearchParams([...new URLSearchParams(location.search)].filter(([k]) => /^sap-/.test(k)));
 const $ = (s, r = document) => r.querySelector(s);
 function h(tag, attrs, ...kids) {
@@ -133,6 +137,11 @@ function hover(el, text) {
   el.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
   el.setAttribute('title', text);
   return el;
+}
+const APPS = [['', 'Dashboards'], ['check/', 'Health Check'], ['ask/', 'Fragen']];
+function appLinks(cur) {
+  const qs = KEEP.toString();
+  $('#apps').replaceChildren(...APPS.map(([p, t]) => h('a', { href: BASE + p + (qs ? '?' + qs : ''), 'aria-current': p === cur ? 'page' : null }, t)));
 }
 const today = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; };
 
@@ -306,7 +315,7 @@ function resultTable(r, onSort) {
 }
 
 /* ---------- Eigene Abfrage ---------- */
-const OPS = [['EQ', 'gleich'], ['NE', 'ungleich'], ['CP', 'enthält (auch mit *)'], ['GE', 'ab'], ['LE', 'bis'], ['GT', 'größer als'], ['LT', 'kleiner als'], ['BT', 'zwischen'], ['IN', 'einer von (mit Komma)'], ['EMPTY', 'ist leer'], ['FILLED', 'ist gefüllt']];
+const OPS = [['EQ', 'gleich'], ['NE', 'ungleich'], ['CP', 'enthält (auch mit *)'], ['GE', 'ab'], ['LE', 'bis'], ['GT', 'größer als'], ['LT', 'kleiner als'], ['BT', 'zwischen'], ['IN', 'einer von (mit Komma)'], ['EMPTY', 'ist leer'], ['FILLED', 'ist gefüllt'], ['NULL', 'ohne Treffer in der verknüpften Tabelle'], ['NOTNULL', 'mit Treffer in der verknüpften Tabelle']];
 const AGGS = [['', 'Wert zeigen'], ['COUNTD', 'Anzahl verschiedener'], ['SUM', 'Summe'], ['MIN', 'Kleinster'], ['MAX', 'Größter'], ['AVG', 'Mittelwert']];
 function builder() {
   const B = S.B, page = h('div', {}, h('h1', {}, 'Eigene Abfrage'),
@@ -332,7 +341,7 @@ function panelTables(B) {
   if (!B.base) { p.append(tablePicker((n) => { S.B = { ...newQuery(), base: n }; S.res = null; render(); }, 'Womit soll die Abfrage beginnen?')); return p; }
   p.append(h('div', { class: 'chip' }, h('code', {}, B.base), ' ', h('span', { class: 'small' }, tabText(B.base)), h('div', { class: 'how' }, 'Ausgangstabelle')));
   B.joins.forEach((j, i) => p.append(h('div', { class: 'chip' }, h('code', {}, j.tab), ' ', h('span', { class: 'small' }, tabText(j.tab)),
-    h('div', { class: 'how' }, 'verknüpft über ', j.cond.map((c) => `${c.lf} = ${c.rf}`).join(', ')),
+    h('div', { class: 'how' }, 'verknüpft über ', j.cond.map((c) => (c.c ? `${c.rf} = „${c.v || ''}“` : `${c.lf} = ${c.rf}`)).join(', ')),
     h('div', { class: 'line' }, h('select', { 'aria-label': 'Art der Verknüpfung', onchange: (e) => { j.kind = e.target.value; } },
       h('option', { value: 'I', selected: j.kind !== 'L' }, 'nur Zeilen mit Treffer'), h('option', { value: 'L', selected: j.kind === 'L' }, 'auch Zeilen ohne Treffer')),
       h('button', { class: 'btn s', onclick: () => { const gone = B.joins.slice(i).map((x) => x.alias); B.joins.splice(i); B.cols = B.cols.filter((c) => !gone.includes(c.a)); B.filt = B.filt.filter((f) => !gone.includes(f.a)); B.sort = []; render(); } }, 'Entfernen')))));
@@ -379,7 +388,7 @@ function panelRight(B) {
       const fsel = h('select', { 'aria-label': 'Feld', onchange: (e) => { f.f = e.target.value; } });
       const fill = () => fieldsOf((al.find((a) => a.alias === f.a) || al[0]).tab).then((fs) => { fsel.replaceChildren(...fs.map((x) => h('option', { value: x.f, selected: x.f === f.f }, `${x.f}  ${x.t || ''}`))); if (!f.f && fs[0]) f.f = fs[0].f; });
       fill();
-      const noVal = f.op === 'EMPTY' || f.op === 'FILLED';
+      const noVal = ['EMPTY', 'FILLED', 'NULL', 'NOTNULL'].includes(f.op);
       p.append(h('div', { class: 'line' },
         h('select', { 'aria-label': 'Tabelle', onchange: (e) => { f.a = e.target.value; f.f = ''; fill(); } }, opt(f.a)), fsel,
         h('select', { 'aria-label': 'Vergleich', onchange: (e) => { f.op = e.target.value; paintRight(); } }, OPS.map(([v, t]) => h('option', { value: v, selected: v === f.op }, t))),
@@ -478,8 +487,17 @@ function joinDialog() {
 }
 
 /* ---------- Start ---------- */
+// Übergabe aus Health Check und Fragen: die Abfrage steht hinter #abfrage=
+let handover = null;
+if (location.hash.startsWith('#abfrage=')) {
+  try { handover = JSON.parse(decodeURIComponent(location.hash.slice(9))); } catch (e) { handover = null; }
+  history.replaceState(null, '', '#abfrage');
+}
 if (location.hash && [...DASH.map((d) => d.id), 'abfrage'].includes(location.hash.slice(1))) S.view = location.hash.slice(1);
+appLinks('');
+if (handover && handover.base) { S.B = { ...newQuery(), ...handover }; S.view = 'abfrage'; }
 render();
+if (handover && handover.base) tables().then(() => { render(); runBuilder(); }).catch(() => {});
 api('info').then((i) => { $('#sys').textContent = `SAP ${i.system} · Mandant ${i.client} · ${i.user}`; }).catch((e) => { $('#sys').textContent = e.message; });
 tables().catch(() => {});
 </script>
