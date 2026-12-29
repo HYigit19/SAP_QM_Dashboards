@@ -691,6 +691,8 @@ CLASS zcl_qm_ask_ui IMPLEMENTATION.
     n( `ows.length)}.``) : null);` ).
     n( `}` ).
     n( `` ).
+    n( `// Inhalt eines Elements ersetzen; leere Teile (null, false) werden weggelassen` ).
+    n( `const set = (el, ...kids) => el.replaceChildren(...kids.flat(9).filter((k) => k != null && k !== false));` ).
     n( `/* ---------- Seite ---------- */` ).
     a( `const BEISPIELE = ['Rückweisungen im letzten Quartal nach Lieferant', 'Wie viele Prüflose gab es dieses Jahr?'` ).
     n( `, 'Prüflose pro Monat', 'Rückweisequote je Material', 'Offene Meldungen nach Priorität',` ).
@@ -704,9 +706,9 @@ CLASS zcl_qm_ask_ui IMPLEMENTATION.
     n( `function vorschlaege() {` ).
     a( `  const alt = verlauf.get(), chip = (t) => h('button', { type: 'button', onclick: () => { $('#frage').value = ` ).
     n( `t; fragen(); } }, t);` ).
-    a( `  $('#vorschlag').replaceChildren(h('div', { class: 'sug' }, h('span', { class: 'h' }, 'Beispiele:'), BEISPIEL` ).
-    a( `E.map(chip)), alt.length ? h('div', { class: 'sug' }, h('span', { class: 'h' }, 'Zuletzt gefragt:'), alt.map(c` ).
-    n( `hip)) : null);` ).
+    a( `  set($('#vorschlag'), h('div', { class: 'sug' }, h('span', { class: 'h' }, 'Beispiele:'), BEISPIELE.map(chip)` ).
+    a( `), alt.length ? h('div', { class: 'sug' }, h('span', { class: 'h' }, 'Zuletzt gefragt:'), alt.map(chip)) : nul` ).
+    n( `l);` ).
     n( `}` ).
     n( `function save(text, name) {` ).
     a( `  const a = h('a', { href: URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv' })), download: ``` ).
@@ -779,32 +781,33 @@ CLASS zcl_qm_ask_ui IMPLEMENTATION.
     n( `ben die Antwort nicht verändert.') : null,` ).
     a( `    (a.ignored || []).map((t) => h('div', { class: 'msg', style: 'margin-top:8px' }, h('b', {}, 'Nicht möglich` ).
     n( `: '), t, '.'))];` ).
-    a( `  if (!a.ok) { box.replaceChildren(h('section', { class: 'card wide' }, h('div', { class: 'msg err' }, a.msg),` ).
-    n( ` hinweise)); return; }` ).
+    a( `  if (!a.ok) { set(box, h('section', { class: 'card wide' }, h('div', { class: 'msg err' }, a.msg), hinweise))` ).
+    n( `; return; }` ).
     n( `  verlauf.add(text); vorschlaege();` ).
     a( `  const res = h('div', {}, h('span', { class: 'spin', role: 'status', 'aria-label': 'lädt' }), ' SAP liest …')` ).
     n( `, tools = h('div', { class: 'tools' });` ).
     a( `  const link = BASE + (KEEP.toString() ? '?' + KEEP.toString() : '') + '#abfrage=' + encodeURIComponent(JSON.s` ).
     n( `tringify(a.q));` ).
-    n( `  box.replaceChildren(` ).
+    n( `  set(box, ` ).
     a( `    h('section', { class: 'card wide' }, h('div', { class: 'card-h' }, h('h2', {}, 'So habe ich die Frage vers` ).
     n( `tanden')), h('dl', { class: 'verst' }, a.parts.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])), hinweise),` ).
     a( `    h('section', { class: 'card wide', id: 'ergebnis' }, h('div', { class: 'card-h' }, h('h2', {}, 'Antwort'),` ).
     n( ` tools), res,` ).
     a( `      h('details', { style: 'margin-top:14px' }, h('summary', { style: 'cursor:pointer;min-height:32px', class` ).
     n( `: 'small muted' }, 'Technische Abfrage'), technik(a.q))));` ).
+    n( `  box.scrollIntoView({ block: 'start' });` ).
     n( `  try {` ).
     n( `    const raw = await runQuery(a.q);` ).
     n( `    if (nr !== lauf) return;` ).
     n( `    let r = raw, kopf = null, bild = null;` ).
-    a( `    if (a.kind === 'count') { const c = raw.columns[0], v = raw.rows[0] ? raw.rows[0][0] : 0; res.replaceChild` ).
-    a( `ren(h('div', { class: 'gross' }, fmt(c, v) || '0', h('small', {}, a.mass === 'Anzahl' ? a.name : ``${a.mass} ($` ).
-    n( `{a.name})``))); r = null; }` ).
+    a( `    if (a.kind === 'count') { const c = raw.columns[0], v = raw.rows[0] ? raw.rows[0][0] : 0; set(res, h('div'` ).
+    a( `, { class: 'gross' }, fmt(c, v) || '0', h('small', {}, a.mass === 'Anzahl' ? a.name : ``${a.mass} (${a.name})``)` ).
+    n( `)); r = null; }` ).
     n( `    else if (a.kind === 'quote') {` ).
     n( `      r = quote(raw);` ).
-    a( `      if (!a.dimNames.length) { const x = r.rows[0] || [0, 0, 0]; res.replaceChildren(h('div', { class: 'gross` ).
-    a( `' }, nf(1).format(x[2]) + ' %', h('small', {}, ``${nf(0).format(x[1])} Rückweisungen bei ${nf(0).format(x[0])} ` ).
-    n( `Verwendungsentscheiden``))); r = null; }` ).
+    a( `      if (!a.dimNames.length) { const x = r.rows[0] || [0, 0, 0]; set(res, h('div', { class: 'gross' }, nf(1).` ).
+    a( `format(x[2]) + ' %', h('small', {}, ``${nf(0).format(x[1])} Rückweisungen bei ${nf(0).format(x[0])} Verwendungs` ).
+    n( `entscheiden``))); r = null; }` ).
     a( `      else { if (a.top) r.rows = r.rows.slice(0, a.top); kopf = ``${nf(0).format(r.rows.length)} Gruppen, höchs` ).
     n( `te Quote zuerst.``; }` ).
     a( `    } else if (a.kind === 'time') { r = zeitreihe(raw, a.unit); kopf = ``${nf(0).format(r.rows.length)} ${{ jah` ).
@@ -819,12 +822,12 @@ CLASS zcl_qm_ask_ui IMPLEMENTATION.
     n( `e) { /* Zahl bleibt weg */ } }` ).
     n( `    }` ).
     n( `    if (nr !== lauf) return;` ).
-    a( `    if (r) { res.replaceChildren(h('p', { class: 'muted small', style: 'margin-top:0' }, kopf), bild ? h('div'` ).
-    a( `, { style: 'max-width:760px;margin-bottom:16px' }, bild) : null, tabelle(r)); if (r.rows.length) tools.append(` ).
-    n( `h('button', { class: 'btn s', type: 'button', onclick: () => csv(r) }, 'Als CSV speichern')); }` ).
+    a( `    if (r) { set(res, h('p', { class: 'muted small', style: 'margin-top:0' }, kopf), bild ? h('div', { style: ` ).
+    a( `'max-width:760px;margin-bottom:16px' }, bild) : null, tabelle(r)); if (r.rows.length) tools.append(h('button',` ).
+    n( ` { class: 'btn s', type: 'button', onclick: () => csv(r) }, 'Als CSV speichern')); }` ).
     a( `    tools.append(h('a', { class: 'btn s', href: link, style: 'display:inline-flex;align-items:center;text-deco` ).
     n( `ration:none' }, 'Im Abfrage-Baukasten öffnen'));` ).
-    n( `  } catch (e) { if (nr === lauf) res.replaceChildren(h('div', { class: 'msg err' }, e.message)); }` ).
+    n( `  } catch (e) { if (nr === lauf) set(res, h('div', { class: 'msg err' }, e.message)); }` ).
     n( `}` ).
     n( `$('#hilfe').append(h('dl', {},` ).
     a( `  h('dt', {}, 'Themen'), h('dd', {}, 'Prüflose, Verwendungsentscheide, Rückweisungen, Annahmen, Rückweisequote` ).
@@ -845,12 +848,12 @@ CLASS zcl_qm_ask_ui IMPLEMENTATION.
     a( `api('info').then((i) => { $('#sys').textContent = ``SAP ${i.system} · Mandant ${i.client} · ${i.user}``; }).catc` ).
     n( `h((e) => { $('#sys').textContent = e.message; });` ).
     n( `const start = new URLSearchParams(location.hash.slice(1)).get('frage');` ).
-    n( `if (start) { $('#frage').value = start; fragen(); } else $('#frage').focus();` ).
-    n( `</script>` ).
-    n( `</body>` ).
   ENDMETHOD.
 
   METHOD p5.
+    n( `if (start) { $('#frage').value = start; fragen(); } else $('#frage').focus();` ).
+    n( `</script>` ).
+    n( `</body>` ).
     n( `</html>` ).
     n( `` ).
   ENDMETHOD.

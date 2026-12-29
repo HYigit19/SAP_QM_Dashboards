@@ -322,6 +322,8 @@ CLASS zcl_qm_check_ui IMPLEMENTATION.
     n( `ows.length)}.``) : null);` ).
     n( `}` ).
     n( `` ).
+    n( `// Inhalt eines Elements ersetzen; leere Teile (null, false) werden weggelassen` ).
+    n( `const set = (el, ...kids) => el.replaceChildren(...kids.flat(9).filter((k) => k != null && k !== false));` ).
     a( `/* ---------- Health Check: jede Prüfung ist eine Abfrage über dieselbe Schnittstelle wie die Dashboards -----` ).
     n( `----- */` ).
     n( `const K = (rf, v) => ({ rf, v, c: true });                       // fester Wert in der Verknüpfung` ).
@@ -416,12 +418,12 @@ CLASS zcl_qm_check_ui IMPLEMENTATION.
     n( `T', 'LT', x.alt)], sort: [{ col: 5 }] }) },` ).
     a( `  { id: 've_ohne_buchung', area: 'Prüflose', sev: 'warning', title: 'Verwendungsentscheid getroffen, Bestand n` ).
     n( `och nicht vollständig gebucht', werk: ['T1', 'WERK'],` ).
-    a( `    why: 'Der Verwendungsentscheid steht, aber im Los ist noch Menge zu buchen (Status SPRQ). Der Bestand lieg` ).
-    n( `t weiter im Qualitätsprüfbestand.',` ).
+    a( `    why: 'Der Verwendungsentscheid steht und das Los verlangt eine Bestandsbuchung (Status SPRQ), die Buchung ` ).
+    n( `ist aber nicht abgeschlossen (Status SPCO fehlt). Der Bestand liegt weiter im Qualitätsprüfbestand.',` ).
     n( `    fix: 'Bestandsbuchung im Verwendungsentscheid nachholen (QA12, Register Prüflosbestand).',` ).
     a( `    q: () => ({ base: 'QALS', joins: [STATUS('T2', 'I0218', 'I'), STATUS('T3', 'I0203', 'I'), STATUS('T4', 'I0` ).
-    a( `224', 'L')], cols: [...LOS_SPALTEN().slice(0, 7), C('LMENGEZUB')], filt: [F('OBJNR', 'NULL', '', 'T4')], sort:` ).
-    n( ` [{ col: 5 }] }) },` ).
+    a( `220', 'L'), STATUS('T5', 'I0224', 'L')], cols: [...LOS_SPALTEN().slice(0, 7), C('LMENGEZUB')], filt: [F('OBJNR` ).
+    n( `', 'NULL', '', 'T4'), F('OBJNR', 'NULL', '', 'T5')], sort: [{ col: 5 }] }) },` ).
     a( `  { id: 'qbestand_ohne_los', area: 'Prüflose', sev: 'warning', title: 'Qualitätsprüfbestand ohne offenes Prüfl` ).
     n( `os', werk: ['T1', 'WERKS'],` ).
     a( `    why: 'Im Qualitätsprüfbestand liegt Menge, zu der es kein Prüflos ohne Verwendungsentscheid gibt. Über ein` ).
@@ -436,11 +438,11 @@ CLASS zcl_qm_check_ui IMPLEMENTATION.
     a( `  { id: 'meldung_ueberfaellig', area: 'Meldungen', sev: 'warning', title: 'Offene Qualitätsmeldung mit übersch` ).
     n( `rittenem Wunschtermin', werk: ['T1', 'MAWERK'],` ).
     n( `    why: 'Der gewünschte Endtermin ist vorbei, die Meldung ist noch nicht abgeschlossen.',` ).
-    n( `    fix: 'Meldung bearbeiten und abschließen oder den Termin bewusst neu setzen (QM02).',` ).
-    a( `    q: (x) => qm('QMEL', [C('QMNUM'), C('QMART'), C('QMTXT'), C('MATNR'), C('MAWERK'), C('ERDAT'), C('LTRMN'),` ).
   ENDMETHOD.
 
   METHOD p3.
+    n( `    fix: 'Meldung bearbeiten und abschließen oder den Termin bewusst neu setzen (QM02).',` ).
+    a( `    q: (x) => qm('QMEL', [C('QMNUM'), C('QMART'), C('QMTXT'), C('MATNR'), C('MAWERK'), C('ERDAT'), C('LTRMN'),` ).
     a( ` C('PRIOK')], [F('QMDAB', 'EMPTY'), F('LTRMN', 'FILLED'), F('LTRMN', 'LT', x.heute)], { sort: [{ col: 7 }] }) ` ).
     n( `},` ).
     a( `  { id: 'meldung_alt', area: 'Meldungen', sev: 'info', title: (x) => ``Offene Qualitätsmeldung, älter als ${x.t` ).
@@ -532,7 +534,7 @@ CLASS zcl_qm_check_ui IMPLEMENTATION.
     n( `    for (const c of CHECKS.filter((x) => x.area === area)) box.append(checkRow(c));` ).
     n( `    page.append(box);` ).
     n( `  }` ).
-    n( `  const keep = scrollY; $('#view').replaceChildren(page); scrollTo(0, keep);` ).
+    n( `  const keep = scrollY; set($('#view'), page); scrollTo(0, keep);` ).
     n( `}` ).
     n( `function checkRow(c) {` ).
     n( `  const st = state(c), r = S.res[c.id], open = !!S.open[c.id];` ).
@@ -560,12 +562,12 @@ CLASS zcl_qm_check_ui IMPLEMENTATION.
     n( `  const area = h('div', {}, h('span', { class: 'spin', role: 'status', 'aria-label': 'lädt' }));` ).
     n( `  box.append(area, tools);` ).
     a( `  const show = (res) => { tools.prepend(h('button', { class: 'btn s', type: 'button', onclick: () => csv(res, ` ).
-    a( ```qm_check_${c.id}``) }, 'Als CSV speichern')); area.replaceChildren(resultTable(res), r.n > res.rows.length ? h` ).
-    a( `('p', { class: 'muted small' }, ``Gezeigt sind die ersten ${nf(0).format(res.rows.length)} von ${nf(0).format(r` ).
-    n( `.n)} Treffern.``) : null); };` ).
+    a( ```qm_check_${c.id}``) }, 'Als CSV speichern')); set(area, resultTable(res), r.n > res.rows.length ? h('p', { cla` ).
+    a( `ss: 'muted small' }, ``Gezeigt sind die ersten ${nf(0).format(res.rows.length)} von ${nf(0).format(r.n)} Treffe` ).
+    n( `rn.``) : null); };` ).
     n( `  if (S.rows[c.id]) show(S.rows[c.id]);` ).
     a( `  else runQuery(q).then((res) => { res.more = false; S.rows[c.id] = res; if (S.open[c.id]) render(); }).catch(` ).
-    n( `(e) => area.replaceChildren(h('div', { class: 'msg err' }, e.message)));` ).
+    n( `(e) => set(area, h('div', { class: 'msg err' }, e.message)));` ).
     n( `  return box;` ).
     n( `}` ).
     n( `function save(text, name) {` ).

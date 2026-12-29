@@ -459,6 +459,8 @@ function resultTable(r, onSort) {
     r.more ? h('p', { class: 'muted small' }, `Es gibt mehr Zeilen. Gezeigt sind die ersten ${nf(0).format(r.rows.length)}.`) : null);
 }
 
+// Inhalt eines Elements ersetzen; leere Teile (null, false) werden weggelassen
+const set = (el, ...kids) => el.replaceChildren(...kids.flat(9).filter((k) => k != null && k !== false));
 /* ---------- Seite ---------- */
 const BEISPIELE = ['Rückweisungen im letzten Quartal nach Lieferant', 'Wie viele Prüflose gab es dieses Jahr?', 'Prüflose pro Monat', 'Rückweisequote je Material', 'Offene Meldungen nach Priorität',
   'Überfällige Maßnahmen', 'Top 5 Fehlerarten', 'Merkmale mit den meisten Rückweisungen', 'Prüfpläne nach Status', 'die letzten 20 Prüflose'];
@@ -467,7 +469,7 @@ const verlauf = { get() { try { return JSON.parse(localStorage.getItem('qmdash.f
 let lauf = 0;
 function vorschlaege() {
   const alt = verlauf.get(), chip = (t) => h('button', { type: 'button', onclick: () => { $('#frage').value = t; fragen(); } }, t);
-  $('#vorschlag').replaceChildren(h('div', { class: 'sug' }, h('span', { class: 'h' }, 'Beispiele:'), BEISPIELE.map(chip)), alt.length ? h('div', { class: 'sug' }, h('span', { class: 'h' }, 'Zuletzt gefragt:'), alt.map(chip)) : null);
+  set($('#vorschlag'), h('div', { class: 'sug' }, h('span', { class: 'h' }, 'Beispiele:'), BEISPIELE.map(chip)), alt.length ? h('div', { class: 'sug' }, h('span', { class: 'h' }, 'Zuletzt gefragt:'), alt.map(chip)) : null);
 }
 function save(text, name) {
   const a = h('a', { href: URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv' })), download: `${name}_${today()}.csv` });
@@ -515,22 +517,23 @@ async function fragen() {
   const a = interpret(text, new Date());
   const hinweise = [a.ok && a.unknown.length ? h('div', { class: 'msg', style: 'margin-top:12px' }, h('b', {}, 'Nicht berücksichtigt: '), a.unknown.map((w) => `„${w}“`).join(', '), '. Diese Wörter kenne ich nicht, sie haben die Antwort nicht verändert.') : null,
     (a.ignored || []).map((t) => h('div', { class: 'msg', style: 'margin-top:8px' }, h('b', {}, 'Nicht möglich: '), t, '.'))];
-  if (!a.ok) { box.replaceChildren(h('section', { class: 'card wide' }, h('div', { class: 'msg err' }, a.msg), hinweise)); return; }
+  if (!a.ok) { set(box, h('section', { class: 'card wide' }, h('div', { class: 'msg err' }, a.msg), hinweise)); return; }
   verlauf.add(text); vorschlaege();
   const res = h('div', {}, h('span', { class: 'spin', role: 'status', 'aria-label': 'lädt' }), ' SAP liest …'), tools = h('div', { class: 'tools' });
   const link = BASE + (KEEP.toString() ? '?' + KEEP.toString() : '') + '#abfrage=' + encodeURIComponent(JSON.stringify(a.q));
-  box.replaceChildren(
+  set(box, 
     h('section', { class: 'card wide' }, h('div', { class: 'card-h' }, h('h2', {}, 'So habe ich die Frage verstanden')), h('dl', { class: 'verst' }, a.parts.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])), hinweise),
     h('section', { class: 'card wide', id: 'ergebnis' }, h('div', { class: 'card-h' }, h('h2', {}, 'Antwort'), tools), res,
       h('details', { style: 'margin-top:14px' }, h('summary', { style: 'cursor:pointer;min-height:32px', class: 'small muted' }, 'Technische Abfrage'), technik(a.q))));
+  box.scrollIntoView({ block: 'start' });
   try {
     const raw = await runQuery(a.q);
     if (nr !== lauf) return;
     let r = raw, kopf = null, bild = null;
-    if (a.kind === 'count') { const c = raw.columns[0], v = raw.rows[0] ? raw.rows[0][0] : 0; res.replaceChildren(h('div', { class: 'gross' }, fmt(c, v) || '0', h('small', {}, a.mass === 'Anzahl' ? a.name : `${a.mass} (${a.name})`))); r = null; }
+    if (a.kind === 'count') { const c = raw.columns[0], v = raw.rows[0] ? raw.rows[0][0] : 0; set(res, h('div', { class: 'gross' }, fmt(c, v) || '0', h('small', {}, a.mass === 'Anzahl' ? a.name : `${a.mass} (${a.name})`))); r = null; }
     else if (a.kind === 'quote') {
       r = quote(raw);
-      if (!a.dimNames.length) { const x = r.rows[0] || [0, 0, 0]; res.replaceChildren(h('div', { class: 'gross' }, nf(1).format(x[2]) + ' %', h('small', {}, `${nf(0).format(x[1])} Rückweisungen bei ${nf(0).format(x[0])} Verwendungsentscheiden`))); r = null; }
+      if (!a.dimNames.length) { const x = r.rows[0] || [0, 0, 0]; set(res, h('div', { class: 'gross' }, nf(1).format(x[2]) + ' %', h('small', {}, `${nf(0).format(x[1])} Rückweisungen bei ${nf(0).format(x[0])} Verwendungsentscheiden`))); r = null; }
       else { if (a.top) r.rows = r.rows.slice(0, a.top); kopf = `${nf(0).format(r.rows.length)} Gruppen, höchste Quote zuerst.`; }
     } else if (a.kind === 'time') { r = zeitreihe(raw, a.unit); kopf = `${nf(0).format(r.rows.length)} ${{ jahr: 'Jahre', monat: 'Monate', tag: 'Tage' }[a.unit]} mit Daten.`; if (r.rows.length) bild = saeulen(r); }
     else if (a.kind === 'group') { kopf = `${nf(0).format(r.rows.length)} Gruppen, größte zuerst.`; if (r.rows.length && r.rows.length <= 60) bild = barChart(raw, raw.columns[0].f === 'VBEWERTUNG' || raw.columns[0].f === 'MBEWERTG' ? { labels: BEW, status: 1 } : {}); }
@@ -539,9 +542,9 @@ async function fragen() {
       if (raw.more && a.countQ) { try { const c = await runQuery(a.countQ); kopf = `${nf(0).format(c.rows[0][0])} ${a.name} insgesamt, gezeigt sind die ${nf(0).format(r.rows.length)} neuesten.`; r.more = false; } catch (e) { /* Zahl bleibt weg */ } }
     }
     if (nr !== lauf) return;
-    if (r) { res.replaceChildren(h('p', { class: 'muted small', style: 'margin-top:0' }, kopf), bild ? h('div', { style: 'max-width:760px;margin-bottom:16px' }, bild) : null, tabelle(r)); if (r.rows.length) tools.append(h('button', { class: 'btn s', type: 'button', onclick: () => csv(r) }, 'Als CSV speichern')); }
+    if (r) { set(res, h('p', { class: 'muted small', style: 'margin-top:0' }, kopf), bild ? h('div', { style: 'max-width:760px;margin-bottom:16px' }, bild) : null, tabelle(r)); if (r.rows.length) tools.append(h('button', { class: 'btn s', type: 'button', onclick: () => csv(r) }, 'Als CSV speichern')); }
     tools.append(h('a', { class: 'btn s', href: link, style: 'display:inline-flex;align-items:center;text-decoration:none' }, 'Im Abfrage-Baukasten öffnen'));
-  } catch (e) { if (nr === lauf) res.replaceChildren(h('div', { class: 'msg err' }, e.message)); }
+  } catch (e) { if (nr === lauf) set(res, h('div', { class: 'msg err' }, e.message)); }
 }
 $('#hilfe').append(h('dl', {},
   h('dt', {}, 'Themen'), h('dd', {}, 'Prüflose, Verwendungsentscheide, Rückweisungen, Annahmen, Rückweisequote, Merkmalsergebnisse, Qualitätsmeldungen, Fehler, Maßnahmen, Prüfpläne, Planmerkmale, Stammprüfmerkmale'),

@@ -216,6 +216,8 @@ function resultTable(r, onSort) {
     r.more ? h('p', { class: 'muted small' }, `Es gibt mehr Zeilen. Gezeigt sind die ersten ${nf(0).format(r.rows.length)}.`) : null);
 }
 
+// Inhalt eines Elements ersetzen; leere Teile (null, false) werden weggelassen
+const set = (el, ...kids) => el.replaceChildren(...kids.flat(9).filter((k) => k != null && k !== false));
 /* ---------- Health Check: jede Prüfung ist eine Abfrage über dieselbe Schnittstelle wie die Dashboards ---------- */
 const K = (rf, v) => ({ rf, v, c: true });                       // fester Wert in der Verknüpfung
 const AUF = (la, lf, rf) => ({ la, lf, rf: rf || lf });
@@ -268,9 +270,9 @@ const CHECKS = [
     q: (x) => ({ base: 'QALS', joins: [STATUS('T2', 'I0218', 'L'), STATUS('T3', 'I0224', 'L')], cols: LOS_SPALTEN(),
       filt: [F('OBJNR', 'NULL', '', 'T2'), F('OBJNR', 'NULL', '', 'T3'), F('ENSTEHDAT', 'FILLED'), F('ENSTEHDAT', 'LT', x.alt)], sort: [{ col: 5 }] }) },
   { id: 've_ohne_buchung', area: 'Prüflose', sev: 'warning', title: 'Verwendungsentscheid getroffen, Bestand noch nicht vollständig gebucht', werk: ['T1', 'WERK'],
-    why: 'Der Verwendungsentscheid steht, aber im Los ist noch Menge zu buchen (Status SPRQ). Der Bestand liegt weiter im Qualitätsprüfbestand.',
+    why: 'Der Verwendungsentscheid steht und das Los verlangt eine Bestandsbuchung (Status SPRQ), die Buchung ist aber nicht abgeschlossen (Status SPCO fehlt). Der Bestand liegt weiter im Qualitätsprüfbestand.',
     fix: 'Bestandsbuchung im Verwendungsentscheid nachholen (QA12, Register Prüflosbestand).',
-    q: () => ({ base: 'QALS', joins: [STATUS('T2', 'I0218', 'I'), STATUS('T3', 'I0203', 'I'), STATUS('T4', 'I0224', 'L')], cols: [...LOS_SPALTEN().slice(0, 7), C('LMENGEZUB')], filt: [F('OBJNR', 'NULL', '', 'T4')], sort: [{ col: 5 }] }) },
+    q: () => ({ base: 'QALS', joins: [STATUS('T2', 'I0218', 'I'), STATUS('T3', 'I0203', 'I'), STATUS('T4', 'I0220', 'L'), STATUS('T5', 'I0224', 'L')], cols: [...LOS_SPALTEN().slice(0, 7), C('LMENGEZUB')], filt: [F('OBJNR', 'NULL', '', 'T4'), F('OBJNR', 'NULL', '', 'T5')], sort: [{ col: 5 }] }) },
   { id: 'qbestand_ohne_los', area: 'Prüflose', sev: 'warning', title: 'Qualitätsprüfbestand ohne offenes Prüflos', werk: ['T1', 'WERKS'],
     why: 'Im Qualitätsprüfbestand liegt Menge, zu der es kein Prüflos ohne Verwendungsentscheid gibt. Über einen Verwendungsentscheid lässt sich dieser Bestand nicht freigeben.',
     fix: 'Herkunft klären (Umbuchung von Hand, storniertes Los) und den Bestand umbuchen (MIGO, Bewegungsart 321) oder ein Prüflos von Hand anlegen (QA01).',
@@ -341,7 +343,7 @@ function render() {
     for (const c of CHECKS.filter((x) => x.area === area)) box.append(checkRow(c));
     page.append(box);
   }
-  const keep = scrollY; $('#view').replaceChildren(page); scrollTo(0, keep);
+  const keep = scrollY; set($('#view'), page); scrollTo(0, keep);
 }
 function checkRow(c) {
   const st = state(c), r = S.res[c.id], open = !!S.open[c.id];
@@ -361,9 +363,9 @@ function detail(c, r) {
   if (!r.n) { box.append(h('div', { class: 'msg' }, 'Kein Treffer: Hier ist alles in Ordnung.'), tools); return box; }
   const area = h('div', {}, h('span', { class: 'spin', role: 'status', 'aria-label': 'lädt' }));
   box.append(area, tools);
-  const show = (res) => { tools.prepend(h('button', { class: 'btn s', type: 'button', onclick: () => csv(res, `qm_check_${c.id}`) }, 'Als CSV speichern')); area.replaceChildren(resultTable(res), r.n > res.rows.length ? h('p', { class: 'muted small' }, `Gezeigt sind die ersten ${nf(0).format(res.rows.length)} von ${nf(0).format(r.n)} Treffern.`) : null); };
+  const show = (res) => { tools.prepend(h('button', { class: 'btn s', type: 'button', onclick: () => csv(res, `qm_check_${c.id}`) }, 'Als CSV speichern')); set(area, resultTable(res), r.n > res.rows.length ? h('p', { class: 'muted small' }, `Gezeigt sind die ersten ${nf(0).format(res.rows.length)} von ${nf(0).format(r.n)} Treffern.`) : null); };
   if (S.rows[c.id]) show(S.rows[c.id]);
-  else runQuery(q).then((res) => { res.more = false; S.rows[c.id] = res; if (S.open[c.id]) render(); }).catch((e) => area.replaceChildren(h('div', { class: 'msg err' }, e.message)));
+  else runQuery(q).then((res) => { res.more = false; S.rows[c.id] = res; if (S.open[c.id]) render(); }).catch((e) => set(area, h('div', { class: 'msg err' }, e.message)));
   return box;
 }
 function save(text, name) {
