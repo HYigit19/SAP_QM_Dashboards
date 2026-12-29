@@ -217,7 +217,7 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     n( `const C = (f, agg, a) => ({ a: a || 'T1', f, agg: agg || '' });` ).
     n( `const N = () => ({ a: 'T1', f: '', agg: 'COUNT' });` ).
     n( `const F = (f, op, v, a) => ({ a: a || 'T1', f, op, v: v == null ? '' : v });` ).
-    n( `const BEW = { A: 'Annahme', R: 'Rückweisung', '': 'ohne Bewertung' };` ).
+    n( `const BEW = { A: 'Annahme', R: 'Rückweisung', F: 'Fehlgeschlagen', '': 'ohne Bewertung' };` ).
     n( `const DASH = [` ).
     a( `  { id: 'lose', title: 'Prüflose und Ergebnisse', sub: 'Prüflose, Verwendungsentscheide und Merkmalsergebnisse` ).
     n( `.', werk: 'WERK', datum: 'ENSTEHDAT', datumLabel: 'Prüflos erstellt ab', w: [` ).
@@ -419,14 +419,20 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     n( `  const last = keys[keys.length - 1];` ).
     a( `  for (let i = 0; i < 240; i++) { const k = ``${y}${String(mo).padStart(2, '0')}``; all.push(k); if (k >= last) ` ).
     n( `break; if (++mo > 12) { mo = 1; y++; } }` ).
-    a( `  const shown = all.slice(-36), max = Math.max(...shown.map((k) => m.get(k) || 0), 1), lbl = (k) => ``${k.slice` ).
-    n( `(4)}/${k.slice(0, 4)}``;` ).
-    n( `  return h('div', {}, h('div', { class: 'muted small' }, ``höchster Monat: ${nf(0).format(max)}``),` ).
-    a( `    h('div', { class: 'cols' }, shown.map((k) => hover(h('div', { class: 'c' }, h('i', { style: ``height:${((m.` ).
-    n( `get(k) || 0) / max * 100).toFixed(1)}%`` })), ``${lbl(k)}: ${nf(0).format(m.get(k) || 0)}``))),` ).
+    n( `  // Mehr als 36 Monate: nach Jahren zusammenfassen, damit alle Daten sichtbar bleiben` ).
+    n( `  const byYear = all.length > 36, data = new Map();` ).
+    a( `  for (const k of all) { const g = byYear ? k.slice(0, 4) : k; data.set(g, (data.get(g) || 0) + (m.get(k) || 0` ).
+    n( `)); }` ).
+    a( `  const shown = [...data.keys()], max = Math.max(...data.values(), 1), lbl = (k) => (byYear ? k : ``${k.slice(4` ).
+    n( `)}/${k.slice(0, 4)}``);` ).
+    a( `  return h('div', {}, h('div', { class: 'muted small' }, ``${byYear ? 'höchstes Jahr' : 'höchster Monat'}: ${nf` ).
+    n( `(0).format(max)}``),` ).
+    a( `    h('div', { class: 'cols' }, shown.map((k) => hover(h('div', { class: 'c' }, h('i', { style: ``height:${(dat` ).
+    n( `a.get(k) / max * 100).toFixed(1)}%`` })), ``${lbl(k)}: ${nf(0).format(data.get(k))}``))),` ).
     a( `    h('div', { class: 'xax' }, h('span', {}, lbl(shown[0])), shown.length > 2 ? h('span', {}, lbl(shown[Math.f` ).
-    n( `loor(shown.length / 2)])) : null, h('span', {}, lbl(shown[shown.length - 1]))),` ).
-    n( `    all.length > 36 ? h('p', { class: 'muted small' }, 'Gezeigt sind die letzten 36 Monate.') : null);` ).
+    n( `loor(shown.length / 2)])) : null, shown.length > 1 ? h('span', {}, lbl(shown[shown.length - 1])) : null),` ).
+    a( `    byYear ? h('p', { class: 'muted small' }, 'Nach Jahren zusammengefasst, weil der Zeitraum länger als 36 Mo` ).
+    n( `nate ist.') : null);` ).
     n( `}` ).
     a( `function colTitle(c) { const agg = { COUNT: 'Anzahl', COUNTD: 'Anzahl', SUM: 'Summe', MIN: 'Kleinster', MAX: '` ).
     n( `Größter', AVG: 'Mittelwert' }[c.agg]; return c.f ? (agg ? ``${agg} ${c.t || c.f}`` : c.t || c.f) : 'Anzahl'; }` ).
@@ -434,15 +440,15 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     n( `  if (!r.rows.length) return h('div', { class: 'msg' }, 'Keine Daten.');` ).
     n( `  return h('div', {}, h('div', { class: 'scroll', tabindex: '0' }, h('table', {},` ).
     n( `    h('thead', {}, h('tr', {}, r.columns.map((c, i) => h('th', { class: isNum(c) ? 'n' : '' },` ).
+  ENDMETHOD.
+
+  METHOD p3.
     a( `      onSort ? h('button', { title: 'Nach dieser Spalte sortieren', onclick: () => onSort(i + 1) }, colTitle(c` ).
     n( `)) : colTitle(c), c.f ? h('small', {}, ``${c.tab}-${c.f}``) : null)))),` ).
     a( `    h('tbody', {}, r.rows.map((row) => h('tr', {}, row.map((v, i) => h('td', { class: isNum(r.columns[i]) ? 'n` ).
     n( `' : '' }, fmt(r.columns[i], v)))))))),` ).
     a( `    r.more ? h('p', { class: 'muted small' }, ``Es gibt mehr Zeilen. Gezeigt sind die ersten ${nf(0).format(r.r` ).
     n( `ows.length)}.``) : null);` ).
-  ENDMETHOD.
-
-  METHOD p3.
     n( `}` ).
     n( `` ).
     n( `/* ---------- Eigene Abfrage ---------- */` ).
@@ -637,15 +643,15 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     n( `}` ).
     n( `/* Verknüpfen: Vorschläge aus SAP, sonst frei */` ).
     n( `function joinDialog() {` ).
+  ENDMETHOD.
+
+  METHOD p4.
     n( `  const B = S.B, dlg = $('#dlg'), al = aliases(B);` ).
     n( `  let from = al[al.length - 1].alias;` ).
     n( `  const body = h('div', {});` ).
     a( `  const nextAlias = () => { for (let i = 2; i < 30; i++) if (!al.some((a) => a.alias === 'T' + i)) return 'T' ` ).
     n( `+ i; };` ).
     a( `  const add = (tab, cond) => { B.joins.push({ tab, alias: nextAlias(), kind: 'I', cond: cond.map((c) => ({ la:` ).
-  ENDMETHOD.
-
-  METHOD p4.
     n( ` from, lf: c.l, rf: c.r })) }); dlg.close(); render(); };` ).
     n( `  const free = (tab) => {` ).
     n( `    const fromTab = al.find((a) => a.alias === from).tab, rowsBox = h('div', {}), pairs = [];` ).

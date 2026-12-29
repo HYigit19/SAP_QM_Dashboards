@@ -224,7 +224,7 @@ CLASS zcl_qm_dash_api IMPLEMENTATION.
       INNER JOIN tdevc AS p ON p~devclass = a~devclass
       INNER JOIN df14l AS c ON c~fctr_id = p~component
       WHERE a~pgmid = 'R3TR' AND a~object = 'TABL'
-        AND c~as4local = 'A' AND c~ps_posid LIKE 'QM%'
+        AND c~as4local = 'A' AND ( c~ps_posid LIKE 'QM%' OR c~ps_posid LIKE 'CA-NO%' )
       INTO TABLE @lt_obj.
 
     DATA lt_cand TYPE ty_names.
@@ -235,7 +235,7 @@ CLASS zcl_qm_dash_api IMPLEMENTATION.
     ENDLOOP.
 
     " 2. Dazu Tabellen aus Nachbargebieten, die man für QM-Auswertungen braucht
-    SPLIT 'PLKO PLPO PLAS MAPL MARA MAKT MARC MCH1 LFA1 KNA1 T001W CRHD CRTX JEST TJ02T TJ30T AUFK EKKO EKPO T006A'
+    SPLIT 'QMEL QMFE QMSM QMUR QMMA QMIH TQ80 TQ80_T IHPA PLKO PLPO PLAS MAPL MARA MAKT MARC MCH1 LFA1 KNA1 T001W CRHD CRTX JEST TJ02T TJ30T AUFK EKKO EKPO T006A'
       AT ' ' INTO TABLE DATA(lt_extra).
     LOOP AT lt_extra INTO DATA(lv_extra).
       APPEND CONV tabname( lv_extra ) TO lt_cand.
