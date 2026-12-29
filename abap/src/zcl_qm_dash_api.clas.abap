@@ -240,8 +240,8 @@ CLASS zcl_qm_dash_api IMPLEMENTATION.
     LOOP AT lt_extra INTO DATA(lv_extra).
       APPEND CONV tabname( lv_extra ) TO lt_cand.
     ENDLOOP.
-    SORT lt_cand.
-    DELETE ADJACENT DUPLICATES FROM lt_cand.
+    SORT lt_cand BY table_line.
+    DELETE ADJACENT DUPLICATES FROM lt_cand COMPARING table_line.
 
     " 3. Nur aktive Datenbanktabellen
     IF lt_cand IS NOT INITIAL.
@@ -250,8 +250,8 @@ CLASS zcl_qm_dash_api IMPLEMENTATION.
         WHERE tabname = @lt_cand-table_line AND as4local = 'A' AND as4vers = '0000' AND tabclass = 'TRANSP'
         INTO TABLE @mt_catalog.
     ENDIF.
-    SORT mt_catalog.
-    DELETE ADJACENT DUPLICATES FROM mt_catalog.
+    SORT mt_catalog BY table_line.
+    DELETE ADJACENT DUPLICATES FROM mt_catalog COMPARING table_line.
     rt_tabs = mt_catalog.
   ENDMETHOD.
 
