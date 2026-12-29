@@ -21,6 +21,7 @@ const T = {
   PLMK: { t: 'Planmerkmal', f: [['PLNTY', 'Plantyp', 1, 'CHAR', 1], ['PLNNR', 'Plangruppe', 1, 'CHAR', 8], ['PLNKN', 'Knoten', 1, 'NUMC', 8], ['MERKNR', 'Merkmal', 1, 'NUMC', 4], ['VERWMERKM', 'Stammprüfmerkmal', 0, 'CHAR', 8], ['KURZTEXT', 'Kurztext', 0, 'CHAR', 40]], r: [] },
   MAPL: { t: 'Materialzuordnung zum Plan', f: [['MATNR', 'Material', 1, 'CHAR', 40, 0, 'MATN1'], ['WERKS', 'Werk', 1, 'CHAR', 4], ['PLNTY', 'Plantyp', 1, 'CHAR', 1], ['PLNNR', 'Plangruppe', 1, 'CHAR', 8], ['PLNAL', 'Zähler', 1, 'CHAR', 2]], r: [] },
   QPMK: { t: 'Stammprüfmerkmal', f: [['ZAEHLER', 'Werk', 1, 'CHAR', 4], ['MKMNR', 'Merkmal', 1, 'CHAR', 8], ['VERSION', 'Version', 1, 'CHAR', 6], ['SORTFELD', 'Suchfeld', 0, 'CHAR', 40]], r: [] },
+  TQ80: { t: 'Meldungsart', f: [['QMART', 'Meldungsart', 1, 'CHAR', 2], ['QMTYP', 'Meldungstyp', 0, 'CHAR', 2]], r: [{ QMART: 'Q1', QMTYP: '02' }, { QMART: 'Q2', QMTYP: '02' }, { QMART: 'Q3', QMTYP: '02' }, { QMART: 'F2', QMTYP: '02' }, { QMART: 'M1', QMTYP: '01' }] },
   MAKT: { t: 'Materialkurztext', f: [['MATNR', 'Material', 1, 'CHAR', 40, 0, 'MATN1'], ['SPRAS', 'Sprache', 1, 'LANG', 1], ['MAKTX', 'Materialkurztext', 0, 'CHAR', 40]], r: [] },
 };
 const mats = Array.from({ length: 14 }, (_, i) => pad(50 + i * 3, 18)), werke = ['1010', '1010', '1010', '1710', '2010'];

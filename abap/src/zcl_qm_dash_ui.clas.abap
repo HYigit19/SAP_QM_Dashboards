@@ -218,6 +218,16 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     n( `const N = () => ({ a: 'T1', f: '', agg: 'COUNT' });` ).
     n( `const F = (f, op, v, a) => ({ a: a || 'T1', f, op, v: v == null ? '' : v });` ).
     n( `const BEW = { A: 'Annahme', R: 'Rückweisung', F: 'Fehlgeschlagen', '': 'ohne Bewertung' };` ).
+    a( `// Nur Qualitätsmeldungen: QMEL enthält auch Instandhaltungs- und Servicemeldungen, die Meldungsart (TQ80) sag` ).
+    n( `t, welcher Typ es ist` ).
+    n( `const ZU_ART = (la, alias) => ({ tab: 'TQ80', alias, kind: 'I', cond: [{ la, lf: 'QMART', rf: 'QMART' }] });` ).
+    n( `const ZU_MELDUNG = { tab: 'QMEL', alias: 'T2', kind: 'I', cond: [{ la: 'T1', lf: 'QMNUM', rf: 'QMNUM' }] };` ).
+    n( `const qm = (base, cols, filt, extra) => (base === 'QMEL'` ).
+    a( `  ? { base, joins: [ZU_ART('T1', 'T2')], cols, filt: [...(filt || []), F('QMTYP', 'EQ', '02', 'T2')], ...extra` ).
+    n( ` }` ).
+    a( `  : { base, joins: [ZU_MELDUNG, ZU_ART('T2', 'T3')], cols, filt: [...(filt || []), F('QMTYP', 'EQ', '02', 'T3'` ).
+    n( `)], ...extra });` ).
+    n( `const OFFEN = [F('ERLDAT', 'EMPTY'), F('KZLOESCH', 'EMPTY')];` ).
     n( `const DASH = [` ).
     a( `  { id: 'lose', title: 'Prüflose und Ergebnisse', sub: 'Prüflose, Verwendungsentscheide und Merkmalsergebnisse` ).
     n( `.', werk: 'WERK', datum: 'ENSTEHDAT', datumLabel: 'Prüflos erstellt ab', w: [` ).
@@ -227,6 +237,9 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     n( `WERTUNG', 'EQ', 'R')] } },` ).
     n( `    { t: 'tile', title: 'Merkmalsergebnisse', q: { base: 'QAMR', cols: [N()] } },` ).
     a( `    { t: 'bar', title: 'Prüflose je Prüfart', q: { base: 'QALS', cols: [C('ART'), N()], sort: [{ col: 2, desc:` ).
+  ENDMETHOD.
+
+  METHOD p2.
     n( ` true }] }, g: 1 },` ).
     a( `    { t: 'time', title: 'Prüflose je Monat', q: { base: 'QALS', cols: [C('ENSTEHDAT'), N()], maxrows: 5000 }, ` ).
     n( `g: 1 },` ).
@@ -237,9 +250,6 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     a( `    { t: 'bar', title: 'Merkmale mit den meisten Rückweisungen', q: { base: 'QAMR', joins: [{ tab: 'QAMV', ali` ).
     a( `as: 'T2', kind: 'I', cond: [{ la: 'T1', lf: 'PRUEFLOS', rf: 'PRUEFLOS' }, { la: 'T1', lf: 'VORGLFNR', rf: 'VOR` ).
     a( `GLFNR' }, { la: 'T1', lf: 'MERKNR', rf: 'MERKNR' }] }], cols: [C('KURZTEXT', '', 'T2'), N()], filt: [F('MBEWER` ).
-  ENDMETHOD.
-
-  METHOD p2.
     n( `TG', 'EQ', 'R')], sort: [{ col: 2, desc: true }], maxrows: 10 } },` ).
     a( `    { t: 'bar', title: 'Materialien mit den meisten Prüflosen', q: { base: 'QALS', cols: [C('MATNR'), N()], so` ).
     n( `rt: [{ col: 2, desc: true }], maxrows: 10 }, g: 1 },` ).
@@ -247,42 +257,38 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     a( `'WERK'), C('ENSTEHDAT'), C('LOSMENGE'), C('MENGENEINH'), C('KTEXTLOS')], sort: [{ col: 5, desc: true }, { col:` ).
     n( ` 1, desc: true }], maxrows: 50 }, g: 1 },` ).
     n( `  ] },` ).
-    a( `  { id: 'meldungen', title: 'QM-Meldungen', sub: 'Qualitätsmeldungen, ihr Stand und die häufigsten Fehler.', w` ).
-    n( `erk: 'MAWERK', datum: 'ERDAT', datumLabel: 'Meldung angelegt ab', w: [` ).
-    n( `    { t: 'tile', title: 'Meldungen', q: { base: 'QMEL', cols: [N()] }, g: 1 },` ).
-    n( `    { t: 'tile', title: 'offen', q: { base: 'QMEL', cols: [N()], filt: [F('QMDAB', 'EMPTY')] }, g: 1 },` ).
-    a( `    { t: 'tile', title: 'abgeschlossen', q: { base: 'QMEL', cols: [N()], filt: [F('QMDAB', 'FILLED')] }, g: 1 ` ).
-    n( `},` ).
-    n( `    { t: 'tile', title: 'Fehlerpositionen', q: { base: 'QMFE', cols: [N()] } },` ).
-    a( `    { t: 'bar', title: 'Meldungen je Meldungsart', q: { base: 'QMEL', cols: [C('QMART'), N()], sort: [{ col: 2` ).
-    n( `, desc: true }] }, g: 1 },` ).
-    a( `    { t: 'time', title: 'Meldungen je Monat', q: { base: 'QMEL', cols: [C('ERDAT'), N()], maxrows: 5000 }, g: ` ).
-    n( `1 },` ).
-    a( `    { t: 'bar', title: 'Offene Meldungen je Priorität', q: { base: 'QMEL', cols: [C('PRIOK'), N()], filt: [F('` ).
-    n( `QMDAB', 'EMPTY')], sort: [{ col: 1 }] }, g: 1 },` ).
-    a( `    { t: 'bar', title: 'Häufigste Fehlerarten', q: { base: 'QMFE', cols: [C('FEGRP'), C('FECOD'), N()], sort: ` ).
-    n( `[{ col: 3, desc: true }], maxrows: 10 } },` ).
-    a( `    { t: 'table', title: 'Neueste Meldungen', q: { base: 'QMEL', cols: [C('QMNUM'), C('QMART'), C('QMTXT'), C(` ).
-    a( `'MATNR'), C('MAWERK'), C('ERDAT'), C('PRIOK'), C('QMDAB')], sort: [{ col: 6, desc: true }, { col: 1, desc: tru` ).
-    n( `e }], maxrows: 50 }, g: 1 },` ).
+    a( `  { id: 'meldungen', title: 'QM-Meldungen', sub: 'Qualitätsmeldungen (ohne Instandhaltungs- und Servicemeldung` ).
+    a( `en), ihr Stand und die häufigsten Fehler.', werk: 'MAWERK', datum: 'ERDAT', datumLabel: 'Meldung angelegt ab',` ).
+    n( ` w: [` ).
+    n( `    { t: 'tile', title: 'Meldungen', q: qm('QMEL', [N()]), g: 1 },` ).
+    n( `    { t: 'tile', title: 'offen', q: qm('QMEL', [N()], [F('QMDAB', 'EMPTY')]), g: 1 },` ).
+    n( `    { t: 'tile', title: 'abgeschlossen', q: qm('QMEL', [N()], [F('QMDAB', 'FILLED')]), g: 1 },` ).
+    n( `    { t: 'tile', title: 'Fehlerpositionen', q: qm('QMFE', [N()]) },` ).
+    a( `    { t: 'bar', title: 'Meldungen je Meldungsart', q: qm('QMEL', [C('QMART'), N()], [], { sort: [{ col: 2, des` ).
+    n( `c: true }] }), g: 1 },` ).
+    n( `    { t: 'time', title: 'Meldungen je Monat', q: qm('QMEL', [C('ERDAT'), N()], [], { maxrows: 5000 }), g: 1 },` ).
+    a( `    { t: 'bar', title: 'Offene Meldungen je Priorität', q: qm('QMEL', [C('PRIOK'), N()], [F('QMDAB', 'EMPTY')]` ).
+    n( `, { sort: [{ col: 1 }] }), g: 1 },` ).
+    a( `    { t: 'bar', title: 'Häufigste Fehlerarten', q: qm('QMFE', [C('FEGRP'), C('FECOD'), N()], [], { sort: [{ co` ).
+    n( `l: 3, desc: true }], maxrows: 10 }) },` ).
+    a( `    { t: 'table', title: 'Neueste Meldungen', q: qm('QMEL', [C('QMNUM'), C('QMART'), C('QMTXT'), C('MATNR'), C` ).
+    a( `('MAWERK'), C('ERDAT'), C('PRIOK'), C('QMDAB')], [], { sort: [{ col: 6, desc: true }, { col: 1, desc: true }],` ).
+    n( ` maxrows: 50 }), g: 1 },` ).
     n( `  ] },` ).
-    a( `  { id: 'massnahmen', title: 'Offene Maßnahmen', sub: 'Maßnahmen aus QM-Meldungen, die noch nicht erledigt sin` ).
-    n( `d.', w: [` ).
-    n( `    { t: 'tile', title: 'Maßnahmen', q: { base: 'QMSM', cols: [N()] } },` ).
-    a( `    { t: 'tile', title: 'offen', q: { base: 'QMSM', cols: [N()], filt: [F('ERLDAT', 'EMPTY'), F('KZLOESCH', 'E` ).
-    n( `MPTY')] } },` ).
-    a( `    { t: 'tile', title: 'überfällig', q: { base: 'QMSM', cols: [N()], filt: [F('ERLDAT', 'EMPTY'), F('KZLOESCH` ).
-    n( `', 'EMPTY'), F('PETER', 'FILLED'), F('PETER', 'LT', today())] } },` ).
-    n( `    { t: 'tile', title: 'erledigt', q: { base: 'QMSM', cols: [N()], filt: [F('ERLDAT', 'FILLED')] } },` ).
-    a( `    { t: 'bar', title: 'Offene Maßnahmen je Maßnahmengruppe', q: { base: 'QMSM', cols: [C('MNGRP'), N()], filt` ).
-    n( `: [F('ERLDAT', 'EMPTY'), F('KZLOESCH', 'EMPTY')], sort: [{ col: 2, desc: true }], maxrows: 15 } },` ).
-    a( `    { t: 'bar', title: 'Offene Maßnahmen je Meldungsart', q: { base: 'QMSM', joins: [{ tab: 'QMEL', alias: 'T2` ).
-    a( `', kind: 'I', cond: [{ la: 'T1', lf: 'QMNUM', rf: 'QMNUM' }] }], cols: [C('QMART', '', 'T2'), N()], filt: [F('` ).
-    n( `ERLDAT', 'EMPTY'), F('KZLOESCH', 'EMPTY')], sort: [{ col: 2, desc: true }] } },` ).
-    a( `    { t: 'table', title: 'Offene Maßnahmen nach Termin', q: { base: 'QMSM', joins: [{ tab: 'QMEL', alias: 'T2'` ).
-    a( `, kind: 'I', cond: [{ la: 'T1', lf: 'QMNUM', rf: 'QMNUM' }] }], cols: [C('QMNUM'), C('MANUM'), C('MATXT'), C('` ).
-    a( `MNGRP'), C('MNCOD'), C('PETER'), C('ERNAM'), C('QMTXT', '', 'T2'), C('QMART', '', 'T2')], filt: [F('ERLDAT', '` ).
-    n( `EMPTY'), F('KZLOESCH', 'EMPTY')], sort: [{ col: 6 }], maxrows: 100 } },` ).
+    a( `  { id: 'massnahmen', title: 'Offene Maßnahmen', sub: 'Maßnahmen aus Qualitätsmeldungen, die noch nicht erledi` ).
+    n( `gt sind.', w: [` ).
+    n( `    { t: 'tile', title: 'Maßnahmen', q: qm('QMSM', [N()]) },` ).
+    n( `    { t: 'tile', title: 'offen', q: qm('QMSM', [N()], OFFEN) },` ).
+    a( `    { t: 'tile', title: 'überfällig', q: qm('QMSM', [N()], [...OFFEN, F('PETER', 'FILLED'), F('PETER', 'LT', t` ).
+    n( `oday())]) },` ).
+    n( `    { t: 'tile', title: 'erledigt', q: qm('QMSM', [N()], [F('ERLDAT', 'FILLED')]) },` ).
+    a( `    { t: 'bar', title: 'Offene Maßnahmen je Maßnahmengruppe', q: qm('QMSM', [C('MNGRP'), N()], OFFEN, { sort: ` ).
+    n( `[{ col: 2, desc: true }], maxrows: 15 }) },` ).
+    a( `    { t: 'bar', title: 'Offene Maßnahmen je Meldungsart', q: qm('QMSM', [C('QMART', '', 'T2'), N()], OFFEN, { ` ).
+    n( `sort: [{ col: 2, desc: true }] }) },` ).
+    a( `    { t: 'table', title: 'Offene Maßnahmen nach Termin', q: qm('QMSM', [C('QMNUM'), C('MANUM'), C('MATXT'), C(` ).
+    a( `'MNGRP'), C('MNCOD'), C('PETER'), C('ERNAM'), C('QMTXT', '', 'T2'), C('QMART', '', 'T2')], OFFEN, { sort: [{ c` ).
+    n( `ol: 6 }], maxrows: 100 }) },` ).
     n( `  ] },` ).
     a( `  { id: 'plaene', title: 'Prüfpläne', sub: 'Prüfpläne, ihre Merkmale und Materialzuordnungen.', werk: 'WERKS',` ).
     n( ` datum: 'ANDAT', datumLabel: 'Plan angelegt ab', w: [` ).
@@ -434,15 +440,15 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     a( `    byYear ? h('p', { class: 'muted small' }, 'Nach Jahren zusammengefasst, weil der Zeitraum länger als 36 Mo` ).
     n( `nate ist.') : null);` ).
     n( `}` ).
+  ENDMETHOD.
+
+  METHOD p3.
     a( `function colTitle(c) { const agg = { COUNT: 'Anzahl', COUNTD: 'Anzahl', SUM: 'Summe', MIN: 'Kleinster', MAX: '` ).
     n( `Größter', AVG: 'Mittelwert' }[c.agg]; return c.f ? (agg ? ``${agg} ${c.t || c.f}`` : c.t || c.f) : 'Anzahl'; }` ).
     n( `function resultTable(r, onSort) {` ).
     n( `  if (!r.rows.length) return h('div', { class: 'msg' }, 'Keine Daten.');` ).
     n( `  return h('div', {}, h('div', { class: 'scroll', tabindex: '0' }, h('table', {},` ).
     n( `    h('thead', {}, h('tr', {}, r.columns.map((c, i) => h('th', { class: isNum(c) ? 'n' : '' },` ).
-  ENDMETHOD.
-
-  METHOD p3.
     a( `      onSort ? h('button', { title: 'Nach dieser Spalte sortieren', onclick: () => onSort(i + 1) }, colTitle(c` ).
     n( `)) : colTitle(c), c.f ? h('small', {}, ``${c.tab}-${c.f}``) : null)))),` ).
     a( `    h('tbody', {}, r.rows.map((row) => h('tr', {}, row.map((v, i) => h('td', { class: isNum(r.columns[i]) ? 'n` ).
@@ -593,11 +599,13 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     n( `  S.busy = true; S.err = ''; if (S.view === 'abfrage') render();` ).
     a( `  try { S.res = await runQuery({ ...B, filt: B.filt.filter((f) => f.f) }); } catch (e) { S.err = e.message; S.` ).
     n( `res = null; }` ).
-    n( `  S.busy = false; if (S.view === 'abfrage') render();` ).
+    n( `  S.busy = false;` ).
+    a( `  if (S.view === 'abfrage') { render(); const e = $('#ergebnis'); if (e) e.scrollIntoView({ block: 'start' });` ).
+    n( ` }` ).
     n( `}` ).
     n( `function resultArea() {` ).
-    a( `  const box = h('section', { class: 'card wide', style: 'margin-top:16px' }, h('div', { class: 'card-h' }, h('` ).
-    n( `h2', {}, 'Ergebnis'),` ).
+    a( `  const box = h('section', { class: 'card wide', id: 'ergebnis', style: 'margin-top:16px' }, h('div', { class:` ).
+    n( ` 'card-h' }, h('h2', {}, 'Ergebnis'),` ).
     a( `    S.res && S.res.rows.length ? h('div', { class: 'tools' }, h('button', { class: 'btn s', onclick: () => csv` ).
     n( `(S.res) }, 'Als CSV speichern')) : null));` ).
     n( `  if (S.busy) box.append(h('span', { class: 'spin', role: 'status', 'aria-label': 'lädt' }), ' SAP liest …');` ).
@@ -635,6 +643,9 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     a( `    h('div', { class: 'line' }, name, h('button', { class: 'btn s', disabled: !S.B.cols.length, onclick: () =>` ).
     a( ` { const n = name.value.trim(); if (!n) { name.focus(); return; } store.set([...store.get().filter((x) => x.na` ).
     n( `me !== n), { name: n, q: clone(S.B) }]); paintRight(); } }, 'Speichern')),` ).
+  ENDMETHOD.
+
+  METHOD p4.
     a( `    all.length ? all.map((x) => h('div', { class: 'line' }, h('button', { class: 'link', onclick: () => { S.B ` ).
     n( `= { ...newQuery(), ...clone(x.q) }; S.res = null; render(); runBuilder(); } }, x.name),` ).
     a( `      h('button', { class: 'btn s', 'aria-label': ``Abfrage ${x.name} löschen``, onclick: () => { store.set(stor` ).
@@ -643,9 +654,6 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     n( `}` ).
     n( `/* Verknüpfen: Vorschläge aus SAP, sonst frei */` ).
     n( `function joinDialog() {` ).
-  ENDMETHOD.
-
-  METHOD p4.
     n( `  const B = S.B, dlg = $('#dlg'), al = aliases(B);` ).
     n( `  let from = al[al.length - 1].alias;` ).
     n( `  const body = h('div', {});` ).
@@ -701,7 +709,7 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     n( `tn s', onclick: () => dlg.close() }, 'Schließen')),` ).
     a( `    al.length > 1 ? h('label', { class: 'f', style: 'margin-bottom:10px' }, 'Verknüpfen mit', h('select', { on` ).
     a( `change: (e) => { from = e.target.value; load(); } }, al.map((a) => h('option', { value: a.alias, selected: a.a` ).
-    n( `lias === from }, a.tab)))) : null, body);` ).
+    n( `lias === from }, a.tab)))) : '', body);` ).
     n( `  dlg.showModal(); load();` ).
     n( `}` ).
     n( `` ).

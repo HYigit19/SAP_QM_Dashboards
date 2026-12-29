@@ -141,6 +141,13 @@ const C = (f, agg, a) => ({ a: a || 'T1', f, agg: agg || '' });
 const N = () => ({ a: 'T1', f: '', agg: 'COUNT' });
 const F = (f, op, v, a) => ({ a: a || 'T1', f, op, v: v == null ? '' : v });
 const BEW = { A: 'Annahme', R: 'Rückweisung', F: 'Fehlgeschlagen', '': 'ohne Bewertung' };
+// Nur Qualitätsmeldungen: QMEL enthält auch Instandhaltungs- und Servicemeldungen, die Meldungsart (TQ80) sagt, welcher Typ es ist
+const ZU_ART = (la, alias) => ({ tab: 'TQ80', alias, kind: 'I', cond: [{ la, lf: 'QMART', rf: 'QMART' }] });
+const ZU_MELDUNG = { tab: 'QMEL', alias: 'T2', kind: 'I', cond: [{ la: 'T1', lf: 'QMNUM', rf: 'QMNUM' }] };
+const qm = (base, cols, filt, extra) => (base === 'QMEL'
+  ? { base, joins: [ZU_ART('T1', 'T2')], cols, filt: [...(filt || []), F('QMTYP', 'EQ', '02', 'T2')], ...extra }
+  : { base, joins: [ZU_MELDUNG, ZU_ART('T2', 'T3')], cols, filt: [...(filt || []), F('QMTYP', 'EQ', '02', 'T3')], ...extra });
+const OFFEN = [F('ERLDAT', 'EMPTY'), F('KZLOESCH', 'EMPTY')];
 const DASH = [
   { id: 'lose', title: 'Prüflose und Ergebnisse', sub: 'Prüflose, Verwendungsentscheide und Merkmalsergebnisse.', werk: 'WERK', datum: 'ENSTEHDAT', datumLabel: 'Prüflos erstellt ab', w: [
     { t: 'tile', title: 'Prüflose', q: { base: 'QALS', cols: [N()] }, g: 1 },
@@ -155,25 +162,25 @@ const DASH = [
     { t: 'bar', title: 'Materialien mit den meisten Prüflosen', q: { base: 'QALS', cols: [C('MATNR'), N()], sort: [{ col: 2, desc: true }], maxrows: 10 }, g: 1 },
     { t: 'table', title: 'Neueste Prüflose', q: { base: 'QALS', cols: [C('PRUEFLOS'), C('ART'), C('MATNR'), C('WERK'), C('ENSTEHDAT'), C('LOSMENGE'), C('MENGENEINH'), C('KTEXTLOS')], sort: [{ col: 5, desc: true }, { col: 1, desc: true }], maxrows: 50 }, g: 1 },
   ] },
-  { id: 'meldungen', title: 'QM-Meldungen', sub: 'Qualitätsmeldungen, ihr Stand und die häufigsten Fehler.', werk: 'MAWERK', datum: 'ERDAT', datumLabel: 'Meldung angelegt ab', w: [
-    { t: 'tile', title: 'Meldungen', q: { base: 'QMEL', cols: [N()] }, g: 1 },
-    { t: 'tile', title: 'offen', q: { base: 'QMEL', cols: [N()], filt: [F('QMDAB', 'EMPTY')] }, g: 1 },
-    { t: 'tile', title: 'abgeschlossen', q: { base: 'QMEL', cols: [N()], filt: [F('QMDAB', 'FILLED')] }, g: 1 },
-    { t: 'tile', title: 'Fehlerpositionen', q: { base: 'QMFE', cols: [N()] } },
-    { t: 'bar', title: 'Meldungen je Meldungsart', q: { base: 'QMEL', cols: [C('QMART'), N()], sort: [{ col: 2, desc: true }] }, g: 1 },
-    { t: 'time', title: 'Meldungen je Monat', q: { base: 'QMEL', cols: [C('ERDAT'), N()], maxrows: 5000 }, g: 1 },
-    { t: 'bar', title: 'Offene Meldungen je Priorität', q: { base: 'QMEL', cols: [C('PRIOK'), N()], filt: [F('QMDAB', 'EMPTY')], sort: [{ col: 1 }] }, g: 1 },
-    { t: 'bar', title: 'Häufigste Fehlerarten', q: { base: 'QMFE', cols: [C('FEGRP'), C('FECOD'), N()], sort: [{ col: 3, desc: true }], maxrows: 10 } },
-    { t: 'table', title: 'Neueste Meldungen', q: { base: 'QMEL', cols: [C('QMNUM'), C('QMART'), C('QMTXT'), C('MATNR'), C('MAWERK'), C('ERDAT'), C('PRIOK'), C('QMDAB')], sort: [{ col: 6, desc: true }, { col: 1, desc: true }], maxrows: 50 }, g: 1 },
+  { id: 'meldungen', title: 'QM-Meldungen', sub: 'Qualitätsmeldungen (ohne Instandhaltungs- und Servicemeldungen), ihr Stand und die häufigsten Fehler.', werk: 'MAWERK', datum: 'ERDAT', datumLabel: 'Meldung angelegt ab', w: [
+    { t: 'tile', title: 'Meldungen', q: qm('QMEL', [N()]), g: 1 },
+    { t: 'tile', title: 'offen', q: qm('QMEL', [N()], [F('QMDAB', 'EMPTY')]), g: 1 },
+    { t: 'tile', title: 'abgeschlossen', q: qm('QMEL', [N()], [F('QMDAB', 'FILLED')]), g: 1 },
+    { t: 'tile', title: 'Fehlerpositionen', q: qm('QMFE', [N()]) },
+    { t: 'bar', title: 'Meldungen je Meldungsart', q: qm('QMEL', [C('QMART'), N()], [], { sort: [{ col: 2, desc: true }] }), g: 1 },
+    { t: 'time', title: 'Meldungen je Monat', q: qm('QMEL', [C('ERDAT'), N()], [], { maxrows: 5000 }), g: 1 },
+    { t: 'bar', title: 'Offene Meldungen je Priorität', q: qm('QMEL', [C('PRIOK'), N()], [F('QMDAB', 'EMPTY')], { sort: [{ col: 1 }] }), g: 1 },
+    { t: 'bar', title: 'Häufigste Fehlerarten', q: qm('QMFE', [C('FEGRP'), C('FECOD'), N()], [], { sort: [{ col: 3, desc: true }], maxrows: 10 }) },
+    { t: 'table', title: 'Neueste Meldungen', q: qm('QMEL', [C('QMNUM'), C('QMART'), C('QMTXT'), C('MATNR'), C('MAWERK'), C('ERDAT'), C('PRIOK'), C('QMDAB')], [], { sort: [{ col: 6, desc: true }, { col: 1, desc: true }], maxrows: 50 }), g: 1 },
   ] },
-  { id: 'massnahmen', title: 'Offene Maßnahmen', sub: 'Maßnahmen aus QM-Meldungen, die noch nicht erledigt sind.', w: [
-    { t: 'tile', title: 'Maßnahmen', q: { base: 'QMSM', cols: [N()] } },
-    { t: 'tile', title: 'offen', q: { base: 'QMSM', cols: [N()], filt: [F('ERLDAT', 'EMPTY'), F('KZLOESCH', 'EMPTY')] } },
-    { t: 'tile', title: 'überfällig', q: { base: 'QMSM', cols: [N()], filt: [F('ERLDAT', 'EMPTY'), F('KZLOESCH', 'EMPTY'), F('PETER', 'FILLED'), F('PETER', 'LT', today())] } },
-    { t: 'tile', title: 'erledigt', q: { base: 'QMSM', cols: [N()], filt: [F('ERLDAT', 'FILLED')] } },
-    { t: 'bar', title: 'Offene Maßnahmen je Maßnahmengruppe', q: { base: 'QMSM', cols: [C('MNGRP'), N()], filt: [F('ERLDAT', 'EMPTY'), F('KZLOESCH', 'EMPTY')], sort: [{ col: 2, desc: true }], maxrows: 15 } },
-    { t: 'bar', title: 'Offene Maßnahmen je Meldungsart', q: { base: 'QMSM', joins: [{ tab: 'QMEL', alias: 'T2', kind: 'I', cond: [{ la: 'T1', lf: 'QMNUM', rf: 'QMNUM' }] }], cols: [C('QMART', '', 'T2'), N()], filt: [F('ERLDAT', 'EMPTY'), F('KZLOESCH', 'EMPTY')], sort: [{ col: 2, desc: true }] } },
-    { t: 'table', title: 'Offene Maßnahmen nach Termin', q: { base: 'QMSM', joins: [{ tab: 'QMEL', alias: 'T2', kind: 'I', cond: [{ la: 'T1', lf: 'QMNUM', rf: 'QMNUM' }] }], cols: [C('QMNUM'), C('MANUM'), C('MATXT'), C('MNGRP'), C('MNCOD'), C('PETER'), C('ERNAM'), C('QMTXT', '', 'T2'), C('QMART', '', 'T2')], filt: [F('ERLDAT', 'EMPTY'), F('KZLOESCH', 'EMPTY')], sort: [{ col: 6 }], maxrows: 100 } },
+  { id: 'massnahmen', title: 'Offene Maßnahmen', sub: 'Maßnahmen aus Qualitätsmeldungen, die noch nicht erledigt sind.', w: [
+    { t: 'tile', title: 'Maßnahmen', q: qm('QMSM', [N()]) },
+    { t: 'tile', title: 'offen', q: qm('QMSM', [N()], OFFEN) },
+    { t: 'tile', title: 'überfällig', q: qm('QMSM', [N()], [...OFFEN, F('PETER', 'FILLED'), F('PETER', 'LT', today())]) },
+    { t: 'tile', title: 'erledigt', q: qm('QMSM', [N()], [F('ERLDAT', 'FILLED')]) },
+    { t: 'bar', title: 'Offene Maßnahmen je Maßnahmengruppe', q: qm('QMSM', [C('MNGRP'), N()], OFFEN, { sort: [{ col: 2, desc: true }], maxrows: 15 }) },
+    { t: 'bar', title: 'Offene Maßnahmen je Meldungsart', q: qm('QMSM', [C('QMART', '', 'T2'), N()], OFFEN, { sort: [{ col: 2, desc: true }] }) },
+    { t: 'table', title: 'Offene Maßnahmen nach Termin', q: qm('QMSM', [C('QMNUM'), C('MANUM'), C('MATXT'), C('MNGRP'), C('MNCOD'), C('PETER'), C('ERNAM'), C('QMTXT', '', 'T2'), C('QMART', '', 'T2')], OFFEN, { sort: [{ col: 6 }], maxrows: 100 }) },
   ] },
   { id: 'plaene', title: 'Prüfpläne', sub: 'Prüfpläne, ihre Merkmale und Materialzuordnungen.', werk: 'WERKS', datum: 'ANDAT', datumLabel: 'Plan angelegt ab', w: [
     { t: 'tile', title: 'Prüfpläne', q: { base: 'PLKO', cols: [N()], filt: [F('PLNTY', 'EQ', 'Q')] }, g: 1 },
@@ -394,10 +401,11 @@ async function runBuilder() {
   if (!B.base || !B.cols.length) return;
   S.busy = true; S.err = ''; if (S.view === 'abfrage') render();
   try { S.res = await runQuery({ ...B, filt: B.filt.filter((f) => f.f) }); } catch (e) { S.err = e.message; S.res = null; }
-  S.busy = false; if (S.view === 'abfrage') render();
+  S.busy = false;
+  if (S.view === 'abfrage') { render(); const e = $('#ergebnis'); if (e) e.scrollIntoView({ block: 'start' }); }
 }
 function resultArea() {
-  const box = h('section', { class: 'card wide', style: 'margin-top:16px' }, h('div', { class: 'card-h' }, h('h2', {}, 'Ergebnis'),
+  const box = h('section', { class: 'card wide', id: 'ergebnis', style: 'margin-top:16px' }, h('div', { class: 'card-h' }, h('h2', {}, 'Ergebnis'),
     S.res && S.res.rows.length ? h('div', { class: 'tools' }, h('button', { class: 'btn s', onclick: () => csv(S.res) }, 'Als CSV speichern')) : null));
   if (S.busy) box.append(h('span', { class: 'spin', role: 'status', 'aria-label': 'lädt' }), ' SAP liest …');
   else if (S.err) box.append(h('div', { class: 'msg err' }, S.err));
@@ -465,7 +473,7 @@ function joinDialog() {
     }).catch((e) => body.replaceChildren(h('div', { class: 'msg err' }, e.message)));
   };
   dlg.replaceChildren(h('div', { class: 'card-h' }, h('h2', {}, 'Tabelle verknüpfen'), h('button', { class: 'btn s', onclick: () => dlg.close() }, 'Schließen')),
-    al.length > 1 ? h('label', { class: 'f', style: 'margin-bottom:10px' }, 'Verknüpfen mit', h('select', { onchange: (e) => { from = e.target.value; load(); } }, al.map((a) => h('option', { value: a.alias, selected: a.alias === from }, a.tab)))) : null, body);
+    al.length > 1 ? h('label', { class: 'f', style: 'margin-bottom:10px' }, 'Verknüpfen mit', h('select', { onchange: (e) => { from = e.target.value; load(); } }, al.map((a) => h('option', { value: a.alias, selected: a.alias === from }, a.tab)))) : '', body);
   dlg.showModal(); load();
 }
 

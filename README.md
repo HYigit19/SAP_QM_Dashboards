@@ -13,7 +13,7 @@ Die Anwendung läuft direkt auf dem SAP-System: Ein HTTP-Dienst in SAP liefert d
 
 - **Dashboards:** Kennzahlen, Balken- und Monatsdiagramme und Listen. Jede Auswertung lässt sich mit „Als Abfrage öffnen“ im Baukasten weiterbearbeiten. Filter nach Werk und Datum.
 - **Eigene Abfrage:** Tabelle wählen, weitere Tabellen per Klick verknüpfen (SAP schlägt passende Tabellen über gleiche Schlüsselfelder vor), Felder ankreuzen, filtern, Anzahl oder Summen bilden, sortieren, als CSV speichern. Abfragen lassen sich im Browser speichern.
-- **Tabellenkatalog:** alle Datenbanktabellen aus Paketen der Anwendungskomponente QM, dazu einige Nachbartabellen (Plankopf, Vorgänge, Material, Lieferant, Arbeitsplatz, Status).
+- **Tabellenkatalog:** alle Datenbanktabellen aus Paketen der Anwendungskomponente QM, dazu die Meldungstabellen und einige Nachbartabellen (Plankopf, Vorgänge, Material, Lieferant, Arbeitsplatz, Status). Im Testsystem sind das 519 Tabellen.
 
 ## Aufbau in SAP
 
@@ -21,12 +21,17 @@ Die Anwendung läuft direkt auf dem SAP-System: Ein HTTP-Dienst in SAP liefert d
 |---|---|
 | `ZCL_QM_DASH_API` | HTTP-Dienst: Tabellenkatalog, Felder, Verknüpfungsvorschläge, Abfrage |
 | `ZCL_QM_DASH_UI` | Die Seite, erzeugt aus `web/index.html` |
+| `ZQM_DASH` | Programm: öffnet die Dashboards im SAP GUI, angemeldet über das SAP-Anmeldeticket |
 
 Einrichten:
 
 1. Beide Klassen ins System holen (abapGit oder in Eclipse anlegen und Quelltext einfügen) und aktivieren.
 2. In SICF unter `/default/sap/bc` einen Dienst `zqm_dash` anlegen, als Handler `ZCL_QM_DASH_API` eintragen, Dienst aktivieren.
-3. Im Browser `http(s)://<SAP-Host>:<Port>/sap/bc/zqm_dash/?sap-client=<Mandant>` öffnen.
+3. Öffnen, auf einem von zwei Wegen:
+   - **Im SAP GUI:** Programm `ZQM_DASH` starten (SA38 oder eigene Transaktion). Die Seite erscheint im SAP-GUI-Fenster, ohne weitere Anmeldung.
+   - **Im Browser:** `http(s)://<SAP-Host>:<Port>/sap/bc/zqm_dash/?sap-client=<Mandant>` öffnen und mit SAP-Benutzer und Kennwort anmelden.
+
+**Stand:** Am 29.12.2026 in einem S/4HANA-2023-System eingerichtet und mit echten Daten getestet (Dashboards und eine verknüpfte Abfrage über das SAP GUI). Die Anmeldung im Browser mit Kennwort ist nicht getestet.
 
 Schnittstelle des Dienstes (alle Antworten JSON):
 
