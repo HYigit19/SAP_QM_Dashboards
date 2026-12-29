@@ -11,7 +11,7 @@ const day = (back) => { const d = new Date(Date.UTC(2026, 11, 20) - Math.floor(b
 // Feld: [Name, Text, Schlüssel, Typ, Länge, Dezimalen, Konvertierung]
 const T = {
   QALS: { t: 'Prüflos', f: [['PRUEFLOS', 'Prüflos', 1, 'NUMC', 12, 0, 'ALPHA'], ['WERK', 'Werk', 0, 'CHAR', 4], ['ART', 'Prüfart', 0, 'CHAR', 8], ['MATNR', 'Material', 0, 'CHAR', 40, 0, 'MATN1'], ['ENSTEHDAT', 'Erstellt am', 0, 'DATS', 8], ['LOSMENGE', 'Prüflosmenge', 0, 'QUAN', 13, 3], ['MENGENEINH', 'Mengeneinheit', 0, 'UNIT', 3], ['KTEXTLOS', 'Kurztext', 0, 'CHAR', 40], ['LIFNR', 'Lieferant', 0, 'CHAR', 10, 0, 'ALPHA'], ['CHARG', 'Charge', 0, 'CHAR', 10], ['OBJNR', 'Objektnummer', 0, 'CHAR', 22], ['STAT35', 'VE getroffen', 0, 'CHAR', 1], ['LMENGEZUB', 'Zu buchende Menge', 0, 'QUAN', 13, 3]], r: [] },
-  QAVE: { t: 'Verwendungsentscheid', f: [['PRUEFLOS', 'Prüflos', 1, 'NUMC', 12, 0, 'ALPHA'], ['VCODEGRP', 'Codegruppe', 0, 'CHAR', 8], ['VCODE', 'VE-Code', 0, 'CHAR', 4], ['VBEWERTUNG', 'Bewertung', 0, 'CHAR', 1], ['VDATUM', 'Datum VE', 0, 'DATS', 8]], r: [] },
+  QAVE: { t: 'Verwendungsentscheid', f: [['PRUEFLOS', 'Prüflos', 1, 'NUMC', 12, 0, 'ALPHA'], ['KZART', 'Art des Entscheids', 1, 'CHAR', 1], ['VCODEGRP', 'Codegruppe', 0, 'CHAR', 8], ['VCODE', 'VE-Code', 0, 'CHAR', 4], ['VBEWERTUNG', 'Bewertung', 0, 'CHAR', 1], ['VDATUM', 'Datum VE', 0, 'DATS', 8]], r: [] },
   QAMV: { t: 'Merkmal zum Prüflos', f: [['PRUEFLOS', 'Prüflos', 1, 'NUMC', 12, 0, 'ALPHA'], ['VORGLFNR', 'Vorgang', 1, 'NUMC', 8], ['MERKNR', 'Merkmal', 1, 'NUMC', 4], ['VERWMERKM', 'Stammprüfmerkmal', 0, 'CHAR', 8], ['KURZTEXT', 'Kurztext', 0, 'CHAR', 40]], r: [] },
   QAMR: { t: 'Merkmalsergebnis', f: [['PRUEFLOS', 'Prüflos', 1, 'NUMC', 12, 0, 'ALPHA'], ['VORGLFNR', 'Vorgang', 1, 'NUMC', 8], ['MERKNR', 'Merkmal', 1, 'NUMC', 4], ['MBEWERTG', 'Bewertung', 0, 'CHAR', 1], ['MITTELWERT', 'Mittelwert', 0, 'FLTP', 16, 16]], r: [] },
   QMEL: { t: 'Qualitätsmeldung', f: [['QMNUM', 'Meldung', 1, 'CHAR', 12, 0, 'ALPHA'], ['QMART', 'Meldungsart', 0, 'CHAR', 2], ['QMTXT', 'Beschreibung', 0, 'CHAR', 40], ['MATNR', 'Material', 0, 'CHAR', 40, 0, 'MATN1'], ['MAWERK', 'Werk', 0, 'CHAR', 4], ['ERDAT', 'Angelegt am', 0, 'DATS', 8], ['PRIOK', 'Priorität', 0, 'CHAR', 1], ['QMDAB', 'Abschluss am', 0, 'DATS', 8], ['PRUEFLOS', 'Prüflos', 0, 'NUMC', 12, 0, 'ALPHA'], ['LTRMN', 'Gewünschtes Ende', 0, 'DATS', 8], ['LIFNUM', 'Lieferant', 0, 'CHAR', 10, 0, 'ALPHA']], r: [] },
@@ -66,7 +66,8 @@ T.QALS.r.forEach((r, i) => {
   if (i % 97 === 5) st('I0224');
   if (hatVe.has(r.PRUEFLOS)) { st('I0218'); if (i % 23 === 0) { st('I0203'); r.LMENGEZUB = 5; } else st('I0220'); st('I0002'); } else if (i % 41 === 0) st('I0001'); else { st('I0002'); st('I0203'); }
 });
-T.QAVE.r.forEach((r) => { r.VCODEGRP = 'VE-01'; });
+T.QAVE.r.forEach((r) => { r.VCODEGRP = 'VE-01'; r.KZART = 'L'; });
+T.QAVE.r.slice(0, 30).forEach((r) => T.QAVE.r.push({ ...r, KZART: 'T', VBEWERTUNG: 'R' }));
 T.QMEL.r.forEach((r, i) => { r.LIFNUM = r.QMART === 'Q2' ? lief[i % 4][0] : ''; r.LTRMN = i % 3 ? day(Number(r.ERDAT) % 60 + (i % 5) * 20 - 30) : '00000000'; });
 T.QMFE.r.forEach((r) => { r.FETXT = ''; });
 T.QMFE.r = T.QMFE.r.filter((r) => Number(r.QMNUM) % 9 !== 0);

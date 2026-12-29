@@ -286,8 +286,8 @@ CLASS zcl_qm_ask_ui IMPLEMENTATION.
     n( `), prueflos: D('PRUEFLOS') },` ).
     a( `    mods: { offen: ['ohne Verwendungsentscheid', [F('STAT35', 'EMPTY')]], zu: ['mit Verwendungsentscheid', [F(` ).
     n( `'STAT35', 'EQ', 'X')]] } },` ).
-    a( `  ve: { name: 'Verwendungsentscheide', base: 'QAVE', joins: [ZU_QALS], date: ['T1', 'VDATUM', 'Datum des Verwe` ).
-    n( `ndungsentscheids'], count: C('PRUEFLOS', 'COUNTD'),` ).
+    a( `  ve: { name: 'Verwendungsentscheide', base: 'QAVE', joins: [ZU_QALS], fixed: [F('KZART', 'EQ', 'L')], date: [` ).
+    n( `'T1', 'VDATUM', 'Datum des Verwendungsentscheids'], count: C('PRUEFLOS', 'COUNTD'),` ).
     a( `    list: [C('PRUEFLOS'), C('VBEWERTUNG'), C('VCODE'), C('VDATUM'), C('ART', '', 'T2'), C('MATNR', '', 'T2'), ` ).
     n( `C('WERK', '', 'T2'), C('LIFNR', '', 'T2')], dateCol: 4,` ).
     a( `    dim: { werk: D('WERK', 'T2'), material: D('MATNR', 'T2'), lieferant: D('LIFNR', 'T2'), pruefart: D('ART', ` ).
@@ -607,8 +607,8 @@ CLASS zcl_qm_ask_ui IMPLEMENTATION.
     n( `` ).
     n( `  /* 9. In Worten zurückgeben, was verstanden wurde */` ).
     n( `  const massName = mass.agg === 'SUM' ? 'Summe Losmenge' : 'Anzahl';` ).
-    a( `  out.parts.push(['Thema', th.name + ({ meld: ' (ohne Instandhaltungs- und Servicemeldungen)', fehler: ' aus Q` ).
-    n( `ualitätsmeldungen', mass: ' aus Qualitätsmeldungen' }[key] || '')]);` ).
+    a( `  out.parts.push(['Thema', th.name + ({ ve: ' zum Prüflos (ohne Teillose)', meld: ' (ohne Instandhaltungs- und` ).
+    n( ` Servicemeldungen)', fehler: ' aus Qualitätsmeldungen', mass: ' aus Qualitätsmeldungen' }[key] || '')]);` ).
     n( `  if (bed.length) out.parts.push(['Bedingungen', bed.join(' · ')]);` ).
     a( `  if (zeit && th.date) out.parts.push(['Zeitraum', ``${zeit.label ? zeit.label + ': ' : ''}${zeit.von ? dmy(zei` ).
     n( `t.von) : 'Anfang'} bis ${zeit.bis ? dmy(zeit.bis) : 'heute'} (${th.date[2]})``]);` ).

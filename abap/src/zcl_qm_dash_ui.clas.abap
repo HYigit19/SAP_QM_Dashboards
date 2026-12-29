@@ -243,20 +243,23 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     a( `  : { base, joins: [ZU_MELDUNG, ZU_ART('T2', 'T3')], cols, filt: [...(filt || []), F('QMTYP', 'EQ', '02', 'T3'` ).
     n( `)], ...extra });` ).
     n( `const OFFEN = [F('ERLDAT', 'EMPTY'), F('KZLOESCH', 'EMPTY')];` ).
+    n( `// Verwendungsentscheid zum ganzen Prüflos; QAVE enthält daneben Entscheide zu Teillosen (KZART = T)` ).
+    n( `const VE_LOS = F('KZART', 'EQ', 'L');` ).
     n( `const DASH = [` ).
-    a( `  { id: 'lose', title: 'Prüflose und Ergebnisse', sub: 'Prüflose, Verwendungsentscheide und Merkmalsergebnisse` ).
-    n( `.', werk: 'WERK', datum: 'ENSTEHDAT', datumLabel: 'Prüflos erstellt ab', w: [` ).
+    a( `  { id: 'lose', title: 'Prüflose und Ergebnisse', sub: 'Prüflose, Verwendungsentscheide zum Prüflos (ohne Teil` ).
+    n( `lose) und Merkmalsergebnisse.', werk: 'WERK', datum: 'ENSTEHDAT', datumLabel: 'Prüflos erstellt ab', w: [` ).
     n( `    { t: 'tile', title: 'Prüflose', q: { base: 'QALS', cols: [N()] }, g: 1 },` ).
-    n( `    { t: 'tile', title: 'Verwendungsentscheide', q: { base: 'QAVE', cols: [C('PRUEFLOS', 'COUNTD')] } },` ).
-    a( `    { t: 'tile', title: 'davon Rückweisung', q: { base: 'QAVE', cols: [C('PRUEFLOS', 'COUNTD')], filt: [F('VBE` ).
-    n( `WERTUNG', 'EQ', 'R')] } },` ).
+    a( `    { t: 'tile', title: 'Verwendungsentscheide', q: { base: 'QAVE', cols: [C('PRUEFLOS', 'COUNTD')], filt: [VE` ).
+    n( `_LOS] } },` ).
+    a( `    { t: 'tile', title: 'davon Rückweisung', q: { base: 'QAVE', cols: [C('PRUEFLOS', 'COUNTD')], filt: [VE_LOS` ).
+    n( `, F('VBEWERTUNG', 'EQ', 'R')] } },` ).
     n( `    { t: 'tile', title: 'Merkmalsergebnisse', q: { base: 'QAMR', cols: [N()] } },` ).
     a( `    { t: 'bar', title: 'Prüflose je Prüfart', q: { base: 'QALS', cols: [C('ART'), N()], sort: [{ col: 2, desc:` ).
     n( ` true }] }, g: 1 },` ).
     a( `    { t: 'time', title: 'Prüflose je Monat', q: { base: 'QALS', cols: [C('ENSTEHDAT'), N()], maxrows: 5000 }, ` ).
     n( `g: 1 },` ).
     a( `    { t: 'bar', title: 'Verwendungsentscheide nach Bewertung', status: 1, labels: BEW, q: { base: 'QAVE', cols` ).
-    n( `: [C('VBEWERTUNG'), C('PRUEFLOS', 'COUNTD')] } },` ).
+    n( `: [C('VBEWERTUNG'), C('PRUEFLOS', 'COUNTD')], filt: [VE_LOS] } },` ).
     a( `    { t: 'bar', title: 'Merkmalsergebnisse nach Bewertung', status: 1, labels: BEW, q: { base: 'QAMR', cols: [` ).
     n( `C('MBEWERTG'), N()] } },` ).
     a( `    { t: 'bar', title: 'Merkmale mit den meisten Rückweisungen', q: { base: 'QAMR', joins: [{ tab: 'QAMV', ali` ).
@@ -437,12 +440,12 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     n( `  const last = keys[keys.length - 1];` ).
     a( `  for (let i = 0; i < 240; i++) { const k = ``${y}${String(mo).padStart(2, '0')}``; all.push(k); if (k >= last) ` ).
     n( `break; if (++mo > 12) { mo = 1; y++; } }` ).
-    n( `  // Mehr als 36 Monate: nach Jahren zusammenfassen, damit alle Daten sichtbar bleiben` ).
-    n( `  const byYear = all.length > 36, data = new Map();` ).
-    a( `  for (const k of all) { const g = byYear ? k.slice(0, 4) : k; data.set(g, (data.get(g) || 0) + (m.get(k) || 0` ).
   ENDMETHOD.
 
   METHOD p3.
+    n( `  // Mehr als 36 Monate: nach Jahren zusammenfassen, damit alle Daten sichtbar bleiben` ).
+    n( `  const byYear = all.length > 36, data = new Map();` ).
+    a( `  for (const k of all) { const g = byYear ? k.slice(0, 4) : k; data.set(g, (data.get(g) || 0) + (m.get(k) || 0` ).
     n( `)); }` ).
     a( `  const shown = [...data.keys()], max = Math.max(...data.values(), 1), lbl = (k) => (byYear ? k : ``${k.slice(4` ).
     n( `)}/${k.slice(0, 4)}``);` ).
@@ -640,12 +643,12 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     n( `function csv(r) {` ).
     n( `  const esc = (v) => ``"${String(v == null ? '' : v).replace(/"/g, '""')}"``;` ).
     a( `  const text = '\ufeff' + [r.columns.map((c) => esc(colTitle(c))).join(';'), ...r.rows.map((row) => row.map((v` ).
-    n( `, i) => esc(fmt(r.columns[i], v))).join(';'))].join('\r\n');` ).
-    a( `  const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/csv' })), download: ``qm_abfrage_` ).
-    n( `${today()}.csv`` });` ).
   ENDMETHOD.
 
   METHOD p4.
+    n( `, i) => esc(fmt(r.columns[i], v))).join(';'))].join('\r\n');` ).
+    a( `  const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/csv' })), download: ``qm_abfrage_` ).
+    n( `${today()}.csv`` });` ).
     n( `  document.body.append(a); a.click(); a.remove();` ).
     n( `}` ).
     n( `/* Gespeicherte Abfragen: nur in diesem Browser */` ).

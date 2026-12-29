@@ -157,15 +157,17 @@ const qm = (base, cols, filt, extra) => (base === 'QMEL'
   ? { base, joins: [ZU_ART('T1', 'T2')], cols, filt: [...(filt || []), F('QMTYP', 'EQ', '02', 'T2')], ...extra }
   : { base, joins: [ZU_MELDUNG, ZU_ART('T2', 'T3')], cols, filt: [...(filt || []), F('QMTYP', 'EQ', '02', 'T3')], ...extra });
 const OFFEN = [F('ERLDAT', 'EMPTY'), F('KZLOESCH', 'EMPTY')];
+// Verwendungsentscheid zum ganzen Prüflos; QAVE enthält daneben Entscheide zu Teillosen (KZART = T)
+const VE_LOS = F('KZART', 'EQ', 'L');
 const DASH = [
-  { id: 'lose', title: 'Prüflose und Ergebnisse', sub: 'Prüflose, Verwendungsentscheide und Merkmalsergebnisse.', werk: 'WERK', datum: 'ENSTEHDAT', datumLabel: 'Prüflos erstellt ab', w: [
+  { id: 'lose', title: 'Prüflose und Ergebnisse', sub: 'Prüflose, Verwendungsentscheide zum Prüflos (ohne Teillose) und Merkmalsergebnisse.', werk: 'WERK', datum: 'ENSTEHDAT', datumLabel: 'Prüflos erstellt ab', w: [
     { t: 'tile', title: 'Prüflose', q: { base: 'QALS', cols: [N()] }, g: 1 },
-    { t: 'tile', title: 'Verwendungsentscheide', q: { base: 'QAVE', cols: [C('PRUEFLOS', 'COUNTD')] } },
-    { t: 'tile', title: 'davon Rückweisung', q: { base: 'QAVE', cols: [C('PRUEFLOS', 'COUNTD')], filt: [F('VBEWERTUNG', 'EQ', 'R')] } },
+    { t: 'tile', title: 'Verwendungsentscheide', q: { base: 'QAVE', cols: [C('PRUEFLOS', 'COUNTD')], filt: [VE_LOS] } },
+    { t: 'tile', title: 'davon Rückweisung', q: { base: 'QAVE', cols: [C('PRUEFLOS', 'COUNTD')], filt: [VE_LOS, F('VBEWERTUNG', 'EQ', 'R')] } },
     { t: 'tile', title: 'Merkmalsergebnisse', q: { base: 'QAMR', cols: [N()] } },
     { t: 'bar', title: 'Prüflose je Prüfart', q: { base: 'QALS', cols: [C('ART'), N()], sort: [{ col: 2, desc: true }] }, g: 1 },
     { t: 'time', title: 'Prüflose je Monat', q: { base: 'QALS', cols: [C('ENSTEHDAT'), N()], maxrows: 5000 }, g: 1 },
-    { t: 'bar', title: 'Verwendungsentscheide nach Bewertung', status: 1, labels: BEW, q: { base: 'QAVE', cols: [C('VBEWERTUNG'), C('PRUEFLOS', 'COUNTD')] } },
+    { t: 'bar', title: 'Verwendungsentscheide nach Bewertung', status: 1, labels: BEW, q: { base: 'QAVE', cols: [C('VBEWERTUNG'), C('PRUEFLOS', 'COUNTD')], filt: [VE_LOS] } },
     { t: 'bar', title: 'Merkmalsergebnisse nach Bewertung', status: 1, labels: BEW, q: { base: 'QAMR', cols: [C('MBEWERTG'), N()] } },
     { t: 'bar', title: 'Merkmale mit den meisten Rückweisungen', q: { base: 'QAMR', joins: [{ tab: 'QAMV', alias: 'T2', kind: 'I', cond: [{ la: 'T1', lf: 'PRUEFLOS', rf: 'PRUEFLOS' }, { la: 'T1', lf: 'VORGLFNR', rf: 'VORGLFNR' }, { la: 'T1', lf: 'MERKNR', rf: 'MERKNR' }] }], cols: [C('KURZTEXT', '', 'T2'), N()], filt: [F('MBEWERTG', 'EQ', 'R')], sort: [{ col: 2, desc: true }], maxrows: 10 } },
     { t: 'bar', title: 'Materialien mit den meisten Prüflosen', q: { base: 'QALS', cols: [C('MATNR'), N()], sort: [{ col: 2, desc: true }], maxrows: 10 }, g: 1 },

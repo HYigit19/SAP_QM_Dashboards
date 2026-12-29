@@ -257,6 +257,8 @@ CLASS zcl_qm_check_ui IMPLEMENTATION.
     a( `  : { base, joins: [ZU_MELDUNG, ZU_ART('T2', 'T3')], cols, filt: [...(filt || []), F('QMTYP', 'EQ', '02', 'T3'` ).
     n( `)], ...extra });` ).
     n( `const OFFEN = [F('ERLDAT', 'EMPTY'), F('KZLOESCH', 'EMPTY')];` ).
+    n( `// Verwendungsentscheid zum ganzen Prüflos; QAVE enthält daneben Entscheide zu Teillosen (KZART = T)` ).
+    n( `const VE_LOS = F('KZART', 'EQ', 'L');` ).
     n( `const clone = (o) => JSON.parse(JSON.stringify(o));` ).
     a( `const ICON = { good: '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7"` ).
     a( ` r="7" fill="#0aac23"/><path d="M3.8 7.2l2.2 2.2 4.2-4.6" fill="none" stroke="#fff" stroke-width="1.8"/></svg>` ).
@@ -436,11 +438,11 @@ CLASS zcl_qm_check_ui IMPLEMENTATION.
     n( `L', '', 'T2')], sort: [{ col: 1 }, { col: 2 }] }) },` ).
     n( `` ).
     a( `  { id: 'meldung_ueberfaellig', area: 'Meldungen', sev: 'warning', title: 'Offene Qualitätsmeldung mit übersch` ).
-    n( `rittenem Wunschtermin', werk: ['T1', 'MAWERK'],` ).
-    n( `    why: 'Der gewünschte Endtermin ist vorbei, die Meldung ist noch nicht abgeschlossen.',` ).
   ENDMETHOD.
 
   METHOD p3.
+    n( `rittenem Wunschtermin', werk: ['T1', 'MAWERK'],` ).
+    n( `    why: 'Der gewünschte Endtermin ist vorbei, die Meldung ist noch nicht abgeschlossen.',` ).
     n( `    fix: 'Meldung bearbeiten und abschließen oder den Termin bewusst neu setzen (QM02).',` ).
     a( `    q: (x) => qm('QMEL', [C('QMNUM'), C('QMART'), C('QMTXT'), C('MATNR'), C('MAWERK'), C('ERDAT'), C('LTRMN'),` ).
     a( ` C('PRIOK')], [F('QMDAB', 'EMPTY'), F('LTRMN', 'FILLED'), F('LTRMN', 'LT', x.heute)], { sort: [{ col: 7 }] }) ` ).

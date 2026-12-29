@@ -186,7 +186,7 @@ const THEMEN = {
     list: [C('PRUEFLOS'), C('ART'), C('MATNR'), C('WERK'), C('ENSTEHDAT'), C('LOSMENGE'), C('MENGENEINH'), C('KTEXTLOS')], dateCol: 5,
     dim: { werk: D('WERK'), material: D('MATNR'), lieferant: D('LIFNR'), pruefart: D('ART'), charge: D('CHARG'), prueflos: D('PRUEFLOS') },
     mods: { offen: ['ohne Verwendungsentscheid', [F('STAT35', 'EMPTY')]], zu: ['mit Verwendungsentscheid', [F('STAT35', 'EQ', 'X')]] } },
-  ve: { name: 'Verwendungsentscheide', base: 'QAVE', joins: [ZU_QALS], date: ['T1', 'VDATUM', 'Datum des Verwendungsentscheids'], count: C('PRUEFLOS', 'COUNTD'),
+  ve: { name: 'Verwendungsentscheide', base: 'QAVE', joins: [ZU_QALS], fixed: [F('KZART', 'EQ', 'L')], date: ['T1', 'VDATUM', 'Datum des Verwendungsentscheids'], count: C('PRUEFLOS', 'COUNTD'),
     list: [C('PRUEFLOS'), C('VBEWERTUNG'), C('VCODE'), C('VDATUM'), C('ART', '', 'T2'), C('MATNR', '', 'T2'), C('WERK', '', 'T2'), C('LIFNR', '', 'T2')], dateCol: 4,
     dim: { werk: D('WERK', 'T2'), material: D('MATNR', 'T2'), lieferant: D('LIFNR', 'T2'), pruefart: D('ART', 'T2'), charge: D('CHARG', 'T2'), bewertung: D('VBEWERTUNG'), code: [{ a: 'T1', f: 'VCODEGRP' }, { a: 'T1', f: 'VCODE' }], prueflos: D('PRUEFLOS') },
     mods: { rueck: ['Bewertung = Rückweisung', [F('VBEWERTUNG', 'EQ', 'R')]], annahme: ['Bewertung = Annahme', [F('VBEWERTUNG', 'EQ', 'A')]] } },
@@ -401,7 +401,7 @@ function interpret(text, now) {
 
   /* 9. In Worten zurückgeben, was verstanden wurde */
   const massName = mass.agg === 'SUM' ? 'Summe Losmenge' : 'Anzahl';
-  out.parts.push(['Thema', th.name + ({ meld: ' (ohne Instandhaltungs- und Servicemeldungen)', fehler: ' aus Qualitätsmeldungen', mass: ' aus Qualitätsmeldungen' }[key] || '')]);
+  out.parts.push(['Thema', th.name + ({ ve: ' zum Prüflos (ohne Teillose)', meld: ' (ohne Instandhaltungs- und Servicemeldungen)', fehler: ' aus Qualitätsmeldungen', mass: ' aus Qualitätsmeldungen' }[key] || '')]);
   if (bed.length) out.parts.push(['Bedingungen', bed.join(' · ')]);
   if (zeit && th.date) out.parts.push(['Zeitraum', `${zeit.label ? zeit.label + ': ' : ''}${zeit.von ? dmy(zeit.von) : 'Anfang'} bis ${zeit.bis ? dmy(zeit.bis) : 'heute'} (${th.date[2]})`]);
   out.parts.push(['Auswertung', kind === 'quote' ? `Rückweisequote${dimNames.length ? ' je ' + dimNames.join(' und ') : ''}: Anteil der Prüflose mit Bewertung Rückweisung an allen Prüflosen mit Verwendungsentscheid`
