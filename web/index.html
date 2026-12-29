@@ -22,9 +22,6 @@ button,input,select{font:inherit;color:inherit}
 .nav button{border:0;background:none;padding:10px 12px;min-height:44px;border-radius:8px;cursor:pointer;color:var(--muted);font-weight:600}
 .nav button:hover{background:var(--line)}
 .nav button[aria-current=page]{background:var(--primary-soft);color:var(--primary)}
-.apps{display:flex;gap:2px;border:1px solid var(--border);border-radius:10px;padding:2px}
-.apps a{display:flex;align-items:center;min-height:40px;padding:6px 12px;border-radius:8px;color:var(--muted);font-weight:600;font-size:14px;text-decoration:none}
-.apps a:hover{background:var(--line)} .apps a[aria-current=page]{background:var(--fg);color:#fff}
 .sys{margin-left:auto;color:var(--muted);font-size:14px}
 main{padding:20px;max-width:1500px;margin:0 auto}
 h1{font-size:24px;margin:0 0 4px} h2{font-size:17px;margin:0} .sub{color:var(--muted);margin:0 0 16px}
@@ -76,7 +73,6 @@ dialog{border:1px solid var(--border);border-radius:12px;padding:20px;width:min(
 <body>
 <header class="top">
   <div class="brand"><b>QM</b>Dashboards</div>
-  <nav class="apps" id="apps" aria-label="Anwendungen"></nav>
   <nav class="nav" id="nav" aria-label="Ansichten"></nav>
   <div class="sys" id="sys"></div>
 </header>
@@ -86,7 +82,7 @@ dialog{border:1px solid var(--border);border-radius:12px;padding:20px;width:min(
 <script>
 'use strict';
 /* ---------- Grundlagen ---------- */
-const BASE = location.pathname.replace(/(index|check|ask)\.html$/, '').replace(/(check|ask)\/?$/, '').replace(/\/?$/, '/');
+const BASE = location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
 const KEEP = new URLSearchParams([...new URLSearchParams(location.search)].filter(([k]) => /^sap-/.test(k)));
 const $ = (s, r = document) => r.querySelector(s);
 function h(tag, attrs, ...kids) {
@@ -137,11 +133,6 @@ function hover(el, text) {
   el.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
   el.setAttribute('title', text);
   return el;
-}
-const APPS = [['', 'Dashboards'], ['check/', 'Health Check'], ['ask/', 'Fragen']];
-function appLinks(cur) {
-  const qs = KEEP.toString();
-  $('#apps').replaceChildren(...APPS.map(([p, t]) => h('a', { href: BASE + p + (qs ? '?' + qs : ''), 'aria-current': p === cur ? 'page' : null }, t)));
 }
 const today = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; };
 
@@ -489,14 +480,13 @@ function joinDialog() {
 }
 
 /* ---------- Start ---------- */
-// Übergabe aus Health Check und Fragen: die Abfrage steht hinter #abfrage=
+// Eine fertige Abfrage lässt sich von außen übergeben: Sie steht als JSON hinter #abfrage=
 let handover = null;
 if (location.hash.startsWith('#abfrage=')) {
   try { handover = JSON.parse(decodeURIComponent(location.hash.slice(9))); } catch (e) { handover = null; }
   history.replaceState(null, '', '#abfrage');
 }
 if (location.hash && [...DASH.map((d) => d.id), 'abfrage'].includes(location.hash.slice(1))) S.view = location.hash.slice(1);
-appLinks('');
 if (handover && handover.base) { S.B = { ...newQuery(), ...handover }; S.view = 'abfrage'; }
 render();
 if (handover && handover.base) tables().then(() => { render(); runBuilder(); }).catch(() => {});

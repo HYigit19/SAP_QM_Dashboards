@@ -1,8 +1,6 @@
-"! SAP QM Dashboards: HTTP-Dienst (SICF) für die Webanwendungen.
-"! Liefert drei Seiten und eine nur lesende Schnittstelle auf QM-Tabellen:
-"!   GET  .../              Dashboards und Abfrage-Baukasten (ZCL_QM_DASH_UI)
-"!   GET  .../check/        QM Health Check (ZCL_QM_CHECK_UI)
-"!   GET  .../ask/          QM Fragen in normaler Sprache (ZCL_QM_ASK_UI)
+"! SAP QM Dashboards: HTTP-Dienst (SICF) für die Webanwendung.
+"! Liefert die Seite und eine nur lesende Schnittstelle auf QM-Tabellen:
+"!   GET  .../              Seite (ZCL_QM_DASH_UI)
 "!   GET  .../api/info      Benutzer, System, Mandant, Sprache
 "!   GET  .../api/tables    Tabellenkatalog mit Text und Schlüsselfeldern
 "!   GET  .../api/fields    Felder einer Tabelle (?table=QALS)
@@ -178,10 +176,6 @@ CLASS zcl_qm_dash_api IMPLEMENTATION.
         CASE lv_path.
           WHEN '' OR '/' OR '/index.html'.
             send( iv_body = zcl_qm_dash_ui=>get( ) iv_type = 'text/html; charset=utf-8' ).
-          WHEN '/check' OR '/check/' OR '/check/index.html'.
-            send( iv_body = zcl_qm_check_ui=>get( ) iv_type = 'text/html; charset=utf-8' ).
-          WHEN '/ask' OR '/ask/' OR '/ask/index.html'.
-            send( iv_body = zcl_qm_ask_ui=>get( ) iv_type = 'text/html; charset=utf-8' ).
           WHEN '/api/info'.
             send( info_json( ) ).
           WHEN '/api/tables'.

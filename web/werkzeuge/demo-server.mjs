@@ -56,7 +56,7 @@ for (let i = 1; i <= 60; i++) {
   T.MAPL.r.push({ MATNR: pick(mats), WERKS: werk, PLNTY: 'Q', PLNNR: g, PLNAL: '01' });
 }
 merk.forEach((k, n) => T.QPMK.r.push({ ZAEHLER: '1010', MKMNR: 'MK' + pad(n + 1, 4), VERSION: '000001', SORTFELD: k.toUpperCase(), LOEKZ: n === 5 ? '1' : '2' }));
-// Ergänzungen für Health Check und Fragen
+// Weitere Beispieldaten: Lieferanten, Status, Bestände, Prüfeinstellungen
 const lief = [['0000100001', 'Müller Metallbau GmbH'], ['0000100002', 'Schmidt Kunststofftechnik'], ['0000100003', 'Yilmaz Präzision AG'], ['0000100004', 'Nordwerk Guss']];
 lief.forEach(([n, name]) => T.LFA1.r.push({ LIFNR: n, NAME1: name, MCOD1: name.toUpperCase().slice(0, 25) }));
 const hatVe = new Set(T.QAVE.r.map((r) => r.PRUEFLOS));
@@ -142,8 +142,7 @@ http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x'), send = (code, body, type = 'application/json; charset=utf-8') => { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(typeof body === 'string' ? body : JSON.stringify(body)); };
   const p = url.pathname.replace(/^.*\/api\//, '/api/');
   try {
-    const seite = { '/': 'index', '/index.html': 'index', '/check': 'check', '/check/': 'check', '/check.html': 'check', '/ask': 'ask', '/ask/': 'ask', '/ask.html': 'ask' }[p];
-    if (seite) return send(200, fs.readFileSync(new URL(`../${seite}.html`, import.meta.url), 'utf8'), 'text/html; charset=utf-8');
+    if (p === '/' || p === '/index.html') return send(200, fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8'), 'text/html; charset=utf-8');
     if (p === '/api/info') return send(200, { user: 'DEMO', system: 'DEMO', client: '000', langu: 'D' });
     if (p === '/api/tables') return send(200, Object.entries(T).map(([n, o]) => ({ n, t: o.t, k: o.f.filter((x) => x[2]).map((x) => x[0]) })));
     const tab = String(url.searchParams.get('table') || '').toUpperCase();

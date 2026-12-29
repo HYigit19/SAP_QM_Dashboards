@@ -1,4 +1,4 @@
-"! SAP QM Dashboards: die Seite der Dashboards und des Abfrage-Baukastens.
+"! SAP QM Dashboards: die Seite der Webanwendung.
 "! Erzeugt aus web/index.html mit web/werkzeuge/abap-seite-erzeugen.mjs. Nicht von Hand ändern.
 CLASS zcl_qm_dash_ui DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
@@ -65,10 +65,6 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     n( `var(--muted);font-weight:600}` ).
     n( `.nav button:hover{background:var(--line)}` ).
     n( `.nav button[aria-current=page]{background:var(--primary-soft);color:var(--primary)}` ).
-    n( `.apps{display:flex;gap:2px;border:1px solid var(--border);border-radius:10px;padding:2px}` ).
-    a( `.apps a{display:flex;align-items:center;min-height:40px;padding:6px 12px;border-radius:8px;color:var(--muted);` ).
-    n( `font-weight:600;font-size:14px;text-decoration:none}` ).
-    n( `.apps a:hover{background:var(--line)} .apps a[aria-current=page]{background:var(--fg);color:#fff}` ).
     n( `.sys{margin-left:auto;color:var(--muted);font-size:14px}` ).
     n( `main{padding:20px;max-width:1500px;margin:0 auto}` ).
     n( `h1{font-size:24px;margin:0 0 4px} h2{font-size:17px;margin:0} .sub{color:var(--muted);margin:0 0 16px}` ).
@@ -144,7 +140,6 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     n( `<body>` ).
     n( `<header class="top">` ).
     n( `  <div class="brand"><b>QM</b>Dashboards</div>` ).
-    n( `  <nav class="apps" id="apps" aria-label="Anwendungen"></nav>` ).
     n( `  <nav class="nav" id="nav" aria-label="Ansichten"></nav>` ).
     n( `  <div class="sys" id="sys"></div>` ).
     n( `</header>` ).
@@ -154,8 +149,7 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     n( `<script>` ).
     n( `'use strict';` ).
     n( `/* ---------- Grundlagen ---------- */` ).
-    a( `const BASE = location.pathname.replace(/(index|check|ask)\.html$/, '').replace(/(check|ask)\/?$/, '').replace(` ).
-    n( `/\/?$/, '/');` ).
+    n( `const BASE = location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');` ).
     n( `const KEEP = new URLSearchParams([...new URLSearchParams(location.search)].filter(([k]) => /^sap-/.test(k)));` ).
     n( `const $ = (s, r = document) => r.querySelector(s);` ).
     n( `function h(tag, attrs, ...kids) {` ).
@@ -216,12 +210,6 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     n( `  el.setAttribute('title', text);` ).
     n( `  return el;` ).
     n( `}` ).
-    n( `const APPS = [['', 'Dashboards'], ['check/', 'Health Check'], ['ask/', 'Fragen']];` ).
-    n( `function appLinks(cur) {` ).
-    n( `  const qs = KEEP.toString();` ).
-    a( `  $('#apps').replaceChildren(...APPS.map(([p, t]) => h('a', { href: BASE + p + (qs ? '?' + qs : ''), 'aria-cur` ).
-    n( `rent': p === cur ? 'page' : null }, t)));` ).
-    n( `}` ).
     a( `const today = () => { const d = new Date(); return ``${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '` ).
     n( `0')}${String(d.getDate()).padStart(2, '0')}``; };` ).
     n( `` ).
@@ -237,9 +225,6 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     n( `const qm = (base, cols, filt, extra) => (base === 'QMEL'` ).
     a( `  ? { base, joins: [ZU_ART('T1', 'T2')], cols, filt: [...(filt || []), F('QMTYP', 'EQ', '02', 'T2')], ...extra` ).
     n( ` }` ).
-  ENDMETHOD.
-
-  METHOD p2.
     a( `  : { base, joins: [ZU_MELDUNG, ZU_ART('T2', 'T3')], cols, filt: [...(filt || []), F('QMTYP', 'EQ', '02', 'T3'` ).
     n( `)], ...extra });` ).
     n( `const OFFEN = [F('ERLDAT', 'EMPTY'), F('KZLOESCH', 'EMPTY')];` ).
@@ -252,6 +237,9 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     a( `    { t: 'tile', title: 'Verwendungsentscheide', q: { base: 'QAVE', cols: [C('PRUEFLOS', 'COUNTD')], filt: [VE` ).
     n( `_LOS] } },` ).
     a( `    { t: 'tile', title: 'davon Rückweisung', q: { base: 'QAVE', cols: [C('PRUEFLOS', 'COUNTD')], filt: [VE_LOS` ).
+  ENDMETHOD.
+
+  METHOD p2.
     n( `, F('VBEWERTUNG', 'EQ', 'R')] } },` ).
     n( `    { t: 'tile', title: 'Merkmalsergebnisse', q: { base: 'QAMR', cols: [N()] } },` ).
     a( `    { t: 'bar', title: 'Prüflose je Prüfart', q: { base: 'QALS', cols: [C('ART'), N()], sort: [{ col: 2, desc:` ).
@@ -440,9 +428,6 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     n( `  const last = keys[keys.length - 1];` ).
     a( `  for (let i = 0; i < 240; i++) { const k = ``${y}${String(mo).padStart(2, '0')}``; all.push(k); if (k >= last) ` ).
     n( `break; if (++mo > 12) { mo = 1; y++; } }` ).
-  ENDMETHOD.
-
-  METHOD p3.
     n( `  // Mehr als 36 Monate: nach Jahren zusammenfassen, damit alle Daten sichtbar bleiben` ).
     n( `  const byYear = all.length > 36, data = new Map();` ).
     a( `  for (const k of all) { const g = byYear ? k.slice(0, 4) : k; data.set(g, (data.get(g) || 0) + (m.get(k) || 0` ).
@@ -455,6 +440,9 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     n( `a.get(k) / max * 100).toFixed(1)}%`` })), ``${lbl(k)}: ${nf(0).format(data.get(k))}``))),` ).
     a( `    h('div', { class: 'xax' }, h('span', {}, lbl(shown[0])), shown.length > 2 ? h('span', {}, lbl(shown[Math.f` ).
     n( `loor(shown.length / 2)])) : null, shown.length > 1 ? h('span', {}, lbl(shown[shown.length - 1])) : null),` ).
+  ENDMETHOD.
+
+  METHOD p3.
     a( `    byYear ? h('p', { class: 'muted small' }, 'Nach Jahren zusammengefasst, weil der Zeitraum länger als 36 Mo` ).
     n( `nate ist.') : null);` ).
     n( `}` ).
@@ -643,9 +631,6 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     n( `function csv(r) {` ).
     n( `  const esc = (v) => ``"${String(v == null ? '' : v).replace(/"/g, '""')}"``;` ).
     a( `  const text = '\ufeff' + [r.columns.map((c) => esc(colTitle(c))).join(';'), ...r.rows.map((row) => row.map((v` ).
-  ENDMETHOD.
-
-  METHOD p4.
     n( `, i) => esc(fmt(r.columns[i], v))).join(';'))].join('\r\n');` ).
     a( `  const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/csv' })), download: ``qm_abfrage_` ).
     n( `${today()}.csv`` });` ).
@@ -658,6 +643,9 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     n( `function savedBox() {` ).
     a( `  const all = store.get(), name = h('input', { 'aria-label': 'Name der Abfrage', placeholder: 'Name', style: '` ).
     n( `flex:1 1 120px' });` ).
+  ENDMETHOD.
+
+  METHOD p4.
     a( `  return h('div', { style: 'margin-top:18px;border-top:1px solid var(--line);padding-top:12px' }, h('h3', { cl` ).
     n( `ass: 'small', style: 'margin:0 0 6px' }, 'Meine Abfragen'),` ).
     a( `    h('div', { class: 'line' }, name, h('button', { class: 'btn s', disabled: !S.B.cols.length, onclick: () =>` ).
@@ -731,7 +719,7 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     n( `}` ).
     n( `` ).
     n( `/* ---------- Start ---------- */` ).
-    n( `// Übergabe aus Health Check und Fragen: die Abfrage steht hinter #abfrage=` ).
+    n( `// Eine fertige Abfrage lässt sich von außen übergeben: Sie steht als JSON hinter #abfrage=` ).
     n( `let handover = null;` ).
     n( `if (location.hash.startsWith('#abfrage=')) {` ).
     n( `  try { handover = JSON.parse(decodeURIComponent(location.hash.slice(9))); } catch (e) { handover = null; }` ).
@@ -739,7 +727,6 @@ CLASS zcl_qm_dash_ui IMPLEMENTATION.
     n( `}` ).
     a( `if (location.hash && [...DASH.map((d) => d.id), 'abfrage'].includes(location.hash.slice(1))) S.view = location` ).
     n( `.hash.slice(1);` ).
-    n( `appLinks('');` ).
     n( `if (handover && handover.base) { S.B = { ...newQuery(), ...handover }; S.view = 'abfrage'; }` ).
     n( `render();` ).
     n( `if (handover && handover.base) tables().then(() => { render(); runBuilder(); }).catch(() => {});` ).
