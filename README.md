@@ -33,6 +33,19 @@ Einrichten:
 
 **Stand:** Am 29.12.2026 in einem S/4HANA-2023-System eingerichtet und mit echten Daten getestet (Dashboards und eine verknüpfte Abfrage über das SAP GUI). Die Anmeldung im Browser mit Kennwort ist nicht getestet.
 
+### Kachel im SAP Fiori Launchpad
+
+Die Dashboards lassen sich als Kachel ins Launchpad hängen. Die Anwendung bleibt dieselbe; die Kachel öffnet den HTTP-Dienst.
+
+| Schritt | Transaktion | Inhalt |
+|---|---|---|
+| 1. Technischer Katalog | `/UI2/FLPAM` | Katalog `ZQM_DASH_TC`, darin eine „URL App“: Semantisches Objekt `InspectionLot`, Aktion `showDashboards`, Ziel-URL `/sap/bc/zqm_dash/`, Kachel „QM Dashboards“ |
+| 2. Fachkatalog | `/UI2/FLPCM_CONF` | Katalog `ZQM_DASH_BC`, Kachel und Zielzuordnung aus `ZQM_DASH_TC` als Referenz hinzufügen |
+| 3. Rolle | `PFCG` | Rolle anlegen, im Menü den Launchpad-Katalog `ZQM_DASH_BC` aufnehmen, Benutzer zuordnen |
+| 4. Seite (optional) | Apps „Bereiche verwalten“ und „Seiten verwalten“ | Kachel auf eine Seite legen; ohne das findet man sie im App Finder |
+
+Im Testsystem sind die Schritte 1 und 2 erledigt (beide Kataloge als lokale Objekte). Schritt 3 steht aus: Dem Testbenutzer fehlt die Berechtigung für `PFCG`. Solange keine Rolle den Katalog enthält, zeigt das Launchpad die Kachel nicht an; das Öffnen über die Kachel ist deshalb noch nicht getestet.
+
 Schnittstelle des Dienstes (alle Antworten JSON):
 
 | Aufruf | Antwort |
