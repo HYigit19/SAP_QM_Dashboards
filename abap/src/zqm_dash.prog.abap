@@ -30,7 +30,7 @@ AT SELECTION-SCREEN OUTPUT.
         out_protocol = lv_prot ).
     lv_url = |{ to_lower( lv_prot ) }://{ lv_host }:{ lv_port }/sap/bc/zqm_dash/?sap-client={ sy-mandt }|.
     go_html = NEW #( parent = cl_gui_container=>screen0 ).
-    go_html->enable_sapsso( enabled = 1 ).
+    go_html->enable_sapsso( enabled = abap_true ).
     go_html->show_url( url = lv_url ).
   ENDIF.
 
