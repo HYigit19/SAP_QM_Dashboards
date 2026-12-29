@@ -21,14 +21,14 @@ Die Anwendung läuft direkt auf dem SAP-System: Ein HTTP-Dienst in SAP liefert d
 |---|---|
 | `ZCL_QM_DASH_API` | HTTP-Dienst: Tabellenkatalog, Felder, Verknüpfungsvorschläge, Abfrage |
 | `ZCL_QM_DASH_UI` | Die Seite, erzeugt aus `web/index.html` |
-| `ZQM_DASH` | Programm: öffnet die Dashboards im SAP GUI, angemeldet über das SAP-Anmeldeticket |
+| `ZQM_DASH` | Programm und Transaktion: öffnet die Dashboards im SAP GUI, angemeldet über das SAP-Anmeldeticket |
 
 Einrichten:
 
 1. Beide Klassen ins System holen (abapGit oder in Eclipse anlegen und Quelltext einfügen) und aktivieren.
 2. In SICF unter `/default/sap/bc` einen Dienst `zqm_dash` anlegen, als Handler `ZCL_QM_DASH_API` eintragen, Dienst aktivieren.
 3. Öffnen, auf einem von zwei Wegen:
-   - **Im SAP GUI:** Programm `ZQM_DASH` starten (SA38 oder eigene Transaktion). Die Seite erscheint im SAP-GUI-Fenster, ohne weitere Anmeldung.
+   - **Im SAP GUI:** Transaktion `ZQM_DASH` starten. Die Seite erscheint im SAP-GUI-Fenster, ohne weitere Anmeldung.
    - **Im Browser:** `http(s)://<SAP-Host>:<Port>/sap/bc/zqm_dash/?sap-client=<Mandant>` öffnen und mit SAP-Benutzer und Kennwort anmelden.
 
 **Stand:** Am 29.12.2026 in einem S/4HANA-2023-System eingerichtet und mit echten Daten getestet (Dashboards und eine verknüpfte Abfrage über das SAP GUI). Die Anmeldung im Browser mit Kennwort ist nicht getestet.
