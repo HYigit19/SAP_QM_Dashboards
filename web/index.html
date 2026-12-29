@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAP QM Dashboards</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --bg:#f5f6f8; --surface:#fff; --fg:#191919; --muted:#5f6672; --border:#dfe3e8; --line:#eceff2;
+  --primary:#1b64be; --on-primary:#fff; --primary-soft:#e8f1fc; --ring:#257de0;
+  --series:#257de0; --good:#0aac23; --warning:#fbb315; --critical:#dc3c3d; --err-soft:#fdecec; --err-ink:#8f1f20;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:8px 20px}
+.brand{font-weight:700;display:flex;align-items:center;gap:10px}
+.brand b{background:var(--primary);color:var(--on-primary);border-radius:6px;padding:2px 8px;font-size:14px}
+.nav{display:flex;flex-wrap:wrap;gap:4px}
+.nav button{border:0;background:none;padding:10px 12px;min-height:44px;border-radius:8px;cursor:pointer;color:var(--muted);font-weight:600}
+.nav button:hover{background:var(--line)}
+.nav button[aria-current=page]{background:var(--primary-soft);color:var(--primary)}
+.sys{margin-left:auto;color:var(--muted);font-size:14px}
+main{padding:20px;max-width:1500px;margin:0 auto}
+h1{font-size:24px;margin:0 0 4px} h2{font-size:17px;margin:0} .sub{color:var(--muted);margin:0 0 16px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:16px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+input,select{background:var(--surface);border:1px solid #b9c0c9;border-radius:8px;padding:8px 10px;min-height:44px}
+.btn{border:1px solid #b9c0c9;background:var(--surface);border-radius:8px;padding:8px 14px;min-height:44px;cursor:pointer;font-weight:600}
+.btn:hover{background:var(--line)} .btn[disabled]{opacity:.5;cursor:default}
+.btn.p{background:var(--primary);border-color:var(--primary);color:var(--on-primary)} .btn.p:hover{background:#17539d}
+.btn.s{min-height:36px;padding:4px 10px;font-size:14px}
+.link{border:0;background:none;color:var(--primary);cursor:pointer;padding:6px 4px;min-height:36px;font-size:14px;text-decoration:underline}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;min-width:0;grid-column:span 6}
+.card.tile{grid-column:span 3} .card.wide{grid-column:span 12}
+@media(max-width:1000px){.card,.card.tile{grid-column:span 12}} @media(min-width:600px) and (max-width:1000px){.card.tile{grid-column:span 6}}
+.card-h{display:flex;flex-wrap:wrap;align-items:start;justify-content:space-between;gap:4px 8px;margin-bottom:12px}
+.card-h .tools{display:flex;flex-wrap:wrap;gap:2px}
+.tile .num{font-size:34px;font-weight:700;line-height:1.1} .tile .lbl{color:var(--muted);font-size:14px}
+.muted{color:var(--muted)} .small{font-size:14px}
+.msg{border-radius:8px;padding:10px 12px;font-size:14px;background:var(--line)} .msg.err{background:var(--err-soft);color:var(--err-ink)}
+.rows{display:grid;grid-template-columns:minmax(80px,34%) 1fr auto;gap:8px 10px;align-items:center;font-size:14px}
+.rows .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .rows .v{text-align:right;font-variant-numeric:tabular-nums}
+.track{height:14px;position:relative} .track i{position:absolute;left:0;top:0;bottom:0;background:var(--series);border-radius:0 4px 4px 0;min-width:2px}
+.rowhit{display:contents;cursor:default} .rowhit:hover .track i{filter:brightness(.85)}
+.stat{display:inline-flex;align-items:center;gap:6px} .stat svg{flex-shrink:0}
+.cols{display:flex;align-items:flex-end;gap:2px;height:170px;border-bottom:1px solid #b9c0c9;padding-top:6px}
+.cols .c{flex:1;min-width:3px;height:100%;display:flex;align-items:flex-end} .cols .c i{display:block;width:100%;background:var(--series);border-radius:4px 4px 0 0;min-height:1px}
+.cols .c:hover i{filter:brightness(.85)}
+.xax{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:4px}
+.scroll{overflow:auto;max-height:520px;border:1px solid var(--border);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:14px} th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:#f0f2f5;font-weight:600;z-index:1} th button{border:0;background:none;font:inherit;font-weight:600;cursor:pointer;padding:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums} th small{display:block;color:var(--muted);font-weight:400}
+#tip{position:fixed;z-index:20;pointer-events:none;background:#191919;color:#fff;border-radius:6px;padding:6px 9px;font-size:13px;max-width:320px;display:none}
+.qb{display:grid;gap:16px;grid-template-columns:minmax(260px,1fr) minmax(280px,1.2fr) minmax(300px,1.3fr)} @media(max-width:1100px){.qb{grid-template-columns:1fr}}
+.step{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--fg);color:#fff;font-size:13px;margin-right:8px}
+.list{max-height:330px;overflow:auto;border:1px solid var(--border);border-radius:8px}
+.list button,.list label{display:flex;gap:8px;align-items:baseline;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:9px 10px;min-height:44px;cursor:pointer}
+.list button:hover,.list label:hover{background:var(--primary-soft)} .list code,.chip code{font:600 13px ui-monospace,Consolas,monospace}
+.list .d{color:var(--muted);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip{border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px} .chip .how{font-size:14px;color:var(--muted);margin:4px 0}
+.line{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px} .line select,.line input{min-height:40px;padding:6px 8px;min-width:0} .line input{flex:1 1 90px}
+.key{font-size:11px;border:1px solid #b9c0c9;border-radius:4px;padding:0 4px;color:var(--muted)}
+dialog{border:1px solid var(--border);border-radius:12px;padding:20px;width:min(720px,94vw);max-height:88vh} dialog::backdrop{background:rgba(0,0,0,.35)}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid #b9c0c9;border-top-color:var(--primary);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}} @media(prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>QM</b>Dashboards</div>
+  <nav class="nav" id="nav" aria-label="Ansichten"></nav>
+  <div class="sys" id="sys"></div>
+</header>
+<main id="view" tabindex="-1"></main>
+<div id="tip" role="tooltip"></div>
+<dialog id="dlg"></dialog>
+<script>
+'use strict';
+/* ---------- Grundlagen ---------- */
+const BASE = location.pathname.replace(/index\.html$/, '').replace(/\/?$/, '/');
+const KEEP = new URLSearchParams([...new URLSearchParams(location.search)].filter(([k]) => /^sap-/.test(k)));
+const $ = (s, r = document) => r.querySelector(s);
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'class') e.className = v;
+    else if (k === 'html') e.innerHTML = v;
+    else if (k in e && typeof v !== 'string') e[k] = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat(9)) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
+  return e;
+}
+async function api(path, params, body) {
+  const url = new URL(BASE + 'api/' + path, location.origin);
+  for (const [k, v] of KEEP) url.searchParams.set(k, v);
+  for (const [k, v] of Object.entries(params || {})) url.searchParams.set(k, v);
+  let res;
+  try {
+    res = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' } : { credentials: 'same-origin' });
+  } catch (e) { throw new Error('SAP ist nicht erreichbar.'); }
+  let data = null;
+  try { data = await res.json(); } catch (e) { /* keine JSON-Antwort */ }
+  if (!res.ok || !data || data.error) throw new Error((data && data.error) || `SAP antwortet mit Status ${res.status}.`);
+  return data;
+}
+const NUM = new Set(['INT1', 'INT2', 'INT4', 'INT8', 'DEC', 'CURR', 'QUAN', 'FLTP', 'D16D', 'D34D']);
+const isNum = (c) => NUM.has(c.dt);
+const nf = (dec) => new Intl.NumberFormat('de-DE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+function fmt(c, v) {
+  if (v == null || v === '') return '';
+  if (c.dt === 'DATS') { const d = String(v).replace(/-/g, ''); return /^0*$/.test(d) ? '' : `${d.slice(6, 8)}.${d.slice(4, 6)}.${d.slice(0, 4)}`; }
+  if (c.dt === 'TIMS') { const t = String(v).replace(/:/g, ''); return /^0*$/.test(t) ? '' : `${t.slice(0, 2)}:${t.slice(2, 4)}`; }
+  if (isNum(c)) { const n = Number(v); return Number.isFinite(n) ? nf(c.dt === 'FLTP' ? 2 : Math.min(c.dec || 0, 3)).format(n) : String(v); }
+  const s = String(v);
+  return c.cv && /^0+\d/.test(s) && /^\d+$/.test(s) ? s.replace(/^0+/, '') : s;   // führende Nullen von Schlüsseln ausblenden
+}
+async function runQuery(q) {
+  const r = await api('query', null, q);
+  r.rows = (r.rows || []).map((o) => r.columns.map((c) => o[c.id] ?? o[c.id.toLowerCase()]));
+  return r;
+}
+const tip = $('#tip');
+function hover(el, text) {
+  el.addEventListener('mousemove', (e) => { tip.textContent = text; tip.style.display = 'block'; tip.style.left = Math.min(e.clientX + 12, innerWidth - 330) + 'px'; tip.style.top = e.clientY + 14 + 'px'; });
+  el.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+  el.setAttribute('title', text);
+  return el;
+}
+const today = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; };
+
+/* ---------- Dashboards: reine Beschreibung, gelesen wird über dieselbe Abfrage-Schnittstelle ---------- */
+const C = (f, agg, a) => ({ a: a || 'T1', f, agg: agg || '' });
+const N = () => ({ a: 'T1', f: '', agg: 'COUNT' });
+const F = (f, op, v, a) => ({ a: a || 'T1', f, op, v: v == null ? '' : v });
+const BEW = { A: 'Annahme', R: 'Rückweisung', '': 'ohne Bewertung' };
+const DASH = [
+  { id: 'lose', title: 'Prüflose und Ergebnisse', sub: 'Prüflose, Verwendungsentscheide und Merkmalsergebnisse.', werk: 'WERK', datum: 'ENSTEHDAT', datumLabel: 'Prüflos erstellt ab', w: [
+    { t: 'tile', title: 'Prüflose', q: { base: 'QALS', cols: [N()] }, g: 1 },
+    { t: 'tile', title: 'Verwendungsentscheide', q: { base: 'QAVE', cols: [C('PRUEFLOS', 'COUNTD')] } },
+    { t: 'tile', title: 'davon Rückweisung', q: { base: 'QAVE', cols: [C('PRUEFLOS', 'COUNTD')], filt: [F('VBEWERTUNG', 'EQ', 'R')] } },
+    { t: 'tile', title: 'Merkmalsergebnisse', q: { base: 'QAMR', cols: [N()] } },
+    { t: 'bar', title: 'Prüflose je Prüfart', q: { base: 'QALS', cols: [C('ART'), N()], sort: [{ col: 2, desc: true }] }, g: 1 },
+    { t: 'time', title: 'Prüflose je Monat', q: { base: 'QALS', cols: [C('ENSTEHDAT'), N()], maxrows: 5000 }, g: 1 },
+    { t: 'bar', title: 'Verwendungsentscheide nach Bewertung', status: 1, labels: BEW, q: { base: 'QAVE', cols: [C('VBEWERTUNG'), C('PRUEFLOS', 'COUNTD')] } },
+    { t: 'bar', title: 'Merkmalsergebnisse nach Bewertung', status: 1, labels: BEW, q: { base: 'QAMR', cols: [C('MBEWERTG'), N()] } },
+    { t: 'bar', title: 'Merkmale mit den meisten Rückweisungen', q: { base: 'QAMR', joins: [{ tab: 'QAMV', alias: 'T2', kind: 'I', cond: [{ la: 'T1', lf: 'PRUEFLOS', rf: 'PRUEFLOS' }, { la: 'T1', lf: 'VORGLFNR', rf: 'VORGLFNR' }, { la: 'T1', lf: 'MERKNR', rf: 'MERKNR' }] }], cols: [C('KURZTEXT', '', 'T2'), N()], filt: [F('MBEWERTG', 'EQ', 'R')], sort: [{ col: 2, desc: true }], maxrows: 10 } },
+    { t: 'bar', title: 'Materialien mit den meisten Prüflosen', q: { base: 'QALS', cols: [C('MATNR'), N()], sort: [{ col: 2, desc: true }], maxrows: 10 }, g: 1 },
+    { t: 'table', title: 'Neueste Prüflose', q: { base: 'QALS', cols: [C('PRUEFLOS'), C('ART'), C('MATNR'), C('WERK'), C('ENSTEHDAT'), C('LOSMENGE'), C('MENGENEINH'), C('KTEXTLOS')], sort: [{ col: 5, desc: true }, { col: 1, desc: true }], maxrows: 50 }, g: 1 },
+  ] },
+  { id: 'meldungen', title: 'QM-Meldungen', sub: 'Qualitätsmeldungen, ihr Stand und die häufigsten Fehler.', werk: 'MAWERK', datum: 'ERDAT', datumLabel: 'Meldung angelegt ab', w: [
+    { t: 'tile', title: 'Meldungen', q: { base: 'QMEL', cols: [N()] }, g: 1 },
+    { t: 'tile', title: 'offen', q: { base: 'QMEL', cols: [N()], filt: [F('QMDAB', 'EMPTY')] }, g: 1 },
+    { t: 'tile', title: 'abgeschlossen', q: { base: 'QMEL', cols: [N()], filt: [F('QMDAB', 'FILLED')] }, g: 1 },
+    { t: 'tile', title: 'Fehlerpositionen', q: { base: 'QMFE', cols: [N()] } },
+    { t: 'bar', title: 'Meldungen je Meldungsart', q: { base: 'QMEL', cols: [C('QMART'), N()], sort: [{ col: 2, desc: true }] }, g: 1 },
+    { t: 'time', title: 'Meldungen je Monat', q: { base: 'QMEL', cols: [C('ERDAT'), N()], maxrows: 5000 }, g: 1 },
+    { t: 'bar', title: 'Offene Meldungen je Priorität', q: { base: 'QMEL', cols: [C('PRIOK'), N()], filt: [F('QMDAB', 'EMPTY')], sort: [{ col: 1 }] }, g: 1 },
+    { t: 'bar', title: 'Häufigste Fehlerarten', q: { base: 'QMFE', cols: [C('FEGRP'), C('FECOD'), N()], sort: [{ col: 3, desc: true }], maxrows: 10 } },
+    { t: 'table', title: 'Neueste Meldungen', q: { base: 'QMEL', cols: [C('QMNUM'), C('QMART'), C('QMTXT'), C('MATNR'), C('MAWERK'), C('ERDAT'), C('PRIOK'), C('QMDAB')], sort: [{ col: 6, desc: true }, { col: 1, desc: true }], maxrows: 50 }, g: 1 },
+  ] },
+  { id: 'massnahmen', title: 'Offene Maßnahmen', sub: 'Maßnahmen aus QM-Meldungen, die noch nicht erledigt sind.', w: [
+    { t: 'tile', title: 'Maßnahmen', q: { base: 'QMSM', cols: [N()] } },
+    { t: 'tile', title: 'offen', q: { base: 'QMSM', cols: [N()], filt: [F('ERLDAT', 'EMPTY'), F('KZLOESCH', 'EMPTY')] } },
+    { t: 'tile', title: 'überfällig', q: { base: 'QMSM', cols: [N()], filt: [F('ERLDAT', 'EMPTY'), F('KZLOESCH', 'EMPTY'), F('PETER', 'FILLED'), F('PETER', 'LT', today())] } },
+    { t: 'tile', title: 'erledigt', q: { base: 'QMSM', cols: [N()], filt: [F('ERLDAT', 'FILLED')] } },
+    { t: 'bar', title: 'Offene Maßnahmen je Maßnahmengruppe', q: { base: 'QMSM', cols: [C('MNGRP'), N()], filt: [F('ERLDAT', 'EMPTY'), F('KZLOESCH', 'EMPTY')], sort: [{ col: 2, desc: true }], maxrows: 15 } },
+    { t: 'bar', title: 'Offene Maßnahmen je Meldungsart', q: { base: 'QMSM', joins: [{ tab: 'QMEL', alias: 'T2', kind: 'I', cond: [{ la: 'T1', lf: 'QMNUM', rf: 'QMNUM' }] }], cols: [C('QMART', '', 'T2'), N()], filt: [F('ERLDAT', 'EMPTY'), F('KZLOESCH', 'EMPTY')], sort: [{ col: 2, desc: true }] } },
+    { t: 'table', title: 'Offene Maßnahmen nach Termin', q: { base: 'QMSM', joins: [{ tab: 'QMEL', alias: 'T2', kind: 'I', cond: [{ la: 'T1', lf: 'QMNUM', rf: 'QMNUM' }] }], cols: [C('QMNUM'), C('MANUM'), C('MATXT'), C('MNGRP'), C('MNCOD'), C('PETER'), C('ERNAM'), C('QMTXT', '', 'T2'), C('QMART', '', 'T2')], filt: [F('ERLDAT', 'EMPTY'), F('KZLOESCH', 'EMPTY')], sort: [{ col: 6 }], maxrows: 100 } },
+  ] },
+  { id: 'plaene', title: 'Prüfpläne', sub: 'Prüfpläne, ihre Merkmale und Materialzuordnungen.', werk: 'WERKS', datum: 'ANDAT', datumLabel: 'Plan angelegt ab', w: [
+    { t: 'tile', title: 'Prüfpläne', q: { base: 'PLKO', cols: [N()], filt: [F('PLNTY', 'EQ', 'Q')] }, g: 1 },
+    { t: 'tile', title: 'Planmerkmale', q: { base: 'PLMK', cols: [N()], filt: [F('PLNTY', 'EQ', 'Q')] } },
+    { t: 'tile', title: 'Materialzuordnungen', q: { base: 'MAPL', cols: [N()], filt: [F('PLNTY', 'EQ', 'Q')] } },
+    { t: 'tile', title: 'Stammprüfmerkmale', q: { base: 'QPMK', cols: [N()] } },
+    { t: 'bar', title: 'Prüfpläne je Werk', q: { base: 'PLKO', cols: [C('WERKS'), N()], filt: [F('PLNTY', 'EQ', 'Q')], sort: [{ col: 2, desc: true }], maxrows: 15 }, g: 1 },
+    { t: 'bar', title: 'Prüfpläne je Status', q: { base: 'PLKO', cols: [C('STATU'), N()], filt: [F('PLNTY', 'EQ', 'Q')], sort: [{ col: 1 }] }, g: 1 },
+    { t: 'bar', title: 'Prüfpläne je Verwendung', q: { base: 'PLKO', cols: [C('VERWE'), N()], filt: [F('PLNTY', 'EQ', 'Q')], sort: [{ col: 2, desc: true }] }, g: 1 },
+    { t: 'time', title: 'Angelegte Prüfpläne je Monat', q: { base: 'PLKO', cols: [C('ANDAT'), N()], filt: [F('PLNTY', 'EQ', 'Q')], maxrows: 5000 }, g: 1 },
+    { t: 'table', title: 'Neueste Prüfpläne', q: { base: 'PLKO', cols: [C('PLNNR'), C('PLNAL'), C('KTEXT'), C('WERKS'), C('VERWE'), C('STATU'), C('DATUV'), C('ANDAT'), C('ANNAM')], filt: [F('PLNTY', 'EQ', 'Q')], sort: [{ col: 8, desc: true }, { col: 1, desc: true }], maxrows: 50 }, g: 1 },
+  ] },
+];
+
+/* ---------- Zustand ---------- */
+const S = { view: 'lose', gf: { werk: '', datum: '' }, tables: null, fields: {}, B: null, res: null, busy: false, err: '' };
+const newQuery = () => ({ base: '', joins: [], cols: [], filt: [], sort: [], maxrows: 500 });
+S.B = newQuery();
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const aliases = (B) => [{ alias: 'T1', tab: B.base }, ...B.joins.map((j) => ({ alias: j.alias, tab: j.tab }))].filter((a) => a.tab);
+async function fieldsOf(tab) { return S.fields[tab] || (S.fields[tab] = await api('fields', { table: tab })); }
+async function tables() { return S.tables || (S.tables = await api('tables')); }
+const tabText = (n) => ((S.tables || []).find((t) => t.n === n) || {}).t || '';
+
+/* ---------- Rahmen ---------- */
+function nav() {
+  const items = [...DASH.map((d) => [d.id, d.title]), ['abfrage', 'Eigene Abfrage']];
+  $('#nav').replaceChildren(...items.map(([id, t]) => h('button', { 'aria-current': S.view === id ? 'page' : null, onclick: () => go(id) }, t)));
+}
+function go(id) { S.view = id; history.replaceState(null, '', '#' + id); render(); }
+function render() {
+  nav();
+  const d = DASH.find((x) => x.id === S.view);
+  $('#view').replaceChildren(d ? dashboard(d) : builder());
+}
+
+/* ---------- Dashboard ---------- */
+function withGlobal(d, w) {
+  const q = clone(w.q);
+  if (w.g) {
+    q.filt = q.filt || [];
+    if (d.werk && S.gf.werk.trim()) q.filt.push(F(d.werk, 'EQ', S.gf.werk.trim()));
+    if (d.datum && S.gf.datum) q.filt.push(F(d.datum, 'GE', S.gf.datum.replace(/-/g, '')));
+  }
+  return q;
+}
+function dashboard(d) {
+  const grid = h('div', { class: 'grid' });
+  const page = h('div', {}, h('h1', {}, d.title), h('p', { class: 'sub' }, d.sub),
+    (d.werk || d.datum) ? h('form', { class: 'bar', onsubmit: (e) => { e.preventDefault(); S.gf.werk = $('#gf-werk').value; S.gf.datum = $('#gf-datum').value; render(); } },
+      h('label', { class: 'f' }, 'Werk', h('input', { id: 'gf-werk', value: S.gf.werk, placeholder: 'alle', size: 8 })),
+      h('label', { class: 'f' }, d.datumLabel || 'ab Datum', h('input', { id: 'gf-datum', type: 'date', value: S.gf.datum })),
+      h('button', { class: 'btn p' }, 'Anwenden'),
+      (S.gf.werk || S.gf.datum) ? h('button', { class: 'btn', type: 'button', onclick: () => { S.gf = { werk: '', datum: '' }; render(); } }, 'Zurücksetzen') : null,
+      h('span', { class: 'muted small' }, 'Die Filter wirken auf die Auswertungen der Haupttabelle dieser Seite.')) : null,
+    grid);
+  for (const w of d.w) grid.append(widget(d, w));
+  return page;
+}
+function widget(d, w) {
+  const q = withGlobal(d, w);
+  const body = h('div', {}, h('span', { class: 'spin', role: 'status', 'aria-label': 'lädt' }));
+  const open = h('button', { class: 'link', onclick: () => { S.B = { ...newQuery(), ...clone(q) }; S.res = null; go('abfrage'); runBuilder(); } }, 'Als Abfrage öffnen');
+  const tools = h('div', { class: 'tools' }, open);
+  const card = h('section', { class: 'card ' + (w.t === 'tile' ? 'tile' : w.t === 'table' ? 'wide' : '') },
+    w.t === 'tile' ? null : h('div', { class: 'card-h' }, h('h2', {}, w.title), tools), body, w.t === 'tile' ? h('div', {}, open) : null);
+  runQuery(q).then((r) => {
+    if (w.t === 'tile') body.replaceChildren(h('div', { class: 'num' }, fmt(r.columns[0], r.rows[0] ? r.rows[0][0] : 0) || '0'), h('div', { class: 'lbl' }, w.title));
+    else if (w.t === 'table') body.replaceChildren(resultTable(r));
+    else {
+      const chart = w.t === 'time' ? timeChart(r) : barChart(r, w);
+      const tbl = h('div', { hidden: true }, resultTable(r));
+      tools.prepend(h('button', { class: 'link', 'aria-expanded': 'false', onclick: (e) => { tbl.hidden = !tbl.hidden; chart.hidden = !chart.hidden; e.target.textContent = tbl.hidden ? 'Als Tabelle' : 'Als Diagramm'; e.target.setAttribute('aria-expanded', String(!tbl.hidden)); } }, 'Als Tabelle'));
+      body.replaceChildren(chart, tbl);
+    }
+  }).catch((e) => body.replaceChildren(h('div', { class: 'msg err' }, w.t === 'tile' ? w.title + ': ' : '', e.message)));
+  return card;
+}
+const ICON = { good: '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="7" fill="#0aac23"/><path d="M3.8 7.2l2.2 2.2 4.2-4.6" fill="none" stroke="#fff" stroke-width="1.8"/></svg>', critical: '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="7" fill="#dc3c3d"/><path d="M4.4 4.4l5.2 5.2M9.6 4.4l-5.2 5.2" stroke="#fff" stroke-width="1.8"/></svg>' };
+function barChart(r, w) {
+  const vi = r.columns.length - 1, vc = r.columns[vi];
+  if (!r.rows.length) return h('div', { class: 'msg' }, 'Keine Daten.');
+  const max = Math.max(...r.rows.map((x) => Number(x[vi]) || 0), 1);
+  const box = h('div', { class: 'rows' });
+  for (const row of r.rows.slice(0, 25)) {
+    const raw = row[0] == null ? '' : String(row[0]);
+    let label = row.slice(0, vi).map((v, i) => fmt(r.columns[i], v)).filter(Boolean).join(' · ') || '(leer)';
+    if (w.labels && raw in w.labels) label = w.labels[raw];
+    const st = w.status ? (raw === 'A' ? 'good' : raw === 'R' ? 'critical' : '') : '';
+    const val = Number(row[vi]) || 0, vt = fmt(vc, val) || '0';
+    box.append(hover(h('div', { class: 'rowhit' },
+      h('div', { class: 'l' }, st ? h('span', { class: 'stat', html: ICON[st] }) : null, st ? ' ' : '', label),
+      h('div', { class: 'track' }, h('i', { style: `width:${(val / max * 100).toFixed(1)}%;${st ? `background:var(--${st})` : ''}` })),
+      h('div', { class: 'v' }, vt)), `${label}: ${vt}`));
+  }
+  return h('div', {}, box, r.rows.length > 25 ? h('p', { class: 'muted small' }, `Die ersten 25 von ${r.rows.length} Werten.`) : null);
+}
+function timeChart(r) {
+  const m = new Map();
+  for (const row of r.rows) { const d = String(row[0] || '').replace(/-/g, ''); if (/^0*$/.test(d)) continue; const k = d.slice(0, 6); m.set(k, (m.get(k) || 0) + (Number(row[1]) || 0)); }
+  if (!m.size) return h('div', { class: 'msg' }, 'Keine Daten.');
+  const keys = [...m.keys()].sort(), all = [];
+  let [y, mo] = [Number(keys[0].slice(0, 4)), Number(keys[0].slice(4))];
+  const last = keys[keys.length - 1];
+  for (let i = 0; i < 240; i++) { const k = `${y}${String(mo).padStart(2, '0')}`; all.push(k); if (k >= last) break; if (++mo > 12) { mo = 1; y++; } }
+  const shown = all.slice(-36), max = Math.max(...shown.map((k) => m.get(k) || 0), 1), lbl = (k) => `${k.slice(4)}/${k.slice(0, 4)}`;
+  return h('div', {}, h('div', { class: 'muted small' }, `höchster Monat: ${nf(0).format(max)}`),
+    h('div', { class: 'cols' }, shown.map((k) => hover(h('div', { class: 'c' }, h('i', { style: `height:${((m.get(k) || 0) / max * 100).toFixed(1)}%` })), `${lbl(k)}: ${nf(0).format(m.get(k) || 0)}`))),
+    h('div', { class: 'xax' }, h('span', {}, lbl(shown[0])), shown.length > 2 ? h('span', {}, lbl(shown[Math.floor(shown.length / 2)])) : null, h('span', {}, lbl(shown[shown.length - 1]))),
+    all.length > 36 ? h('p', { class: 'muted small' }, 'Gezeigt sind die letzten 36 Monate.') : null);
+}
+function colTitle(c) { const agg = { COUNT: 'Anzahl', COUNTD: 'Anzahl', SUM: 'Summe', MIN: 'Kleinster', MAX: 'Größter', AVG: 'Mittelwert' }[c.agg]; return c.f ? (agg ? `${agg} ${c.t || c.f}` : c.t || c.f) : 'Anzahl'; }
+function resultTable(r, onSort) {
+  if (!r.rows.length) return h('div', { class: 'msg' }, 'Keine Daten.');
+  return h('div', {}, h('div', { class: 'scroll', tabindex: '0' }, h('table', {},
+    h('thead', {}, h('tr', {}, r.columns.map((c, i) => h('th', { class: isNum(c) ? 'n' : '' },
+      onSort ? h('button', { title: 'Nach dieser Spalte sortieren', onclick: () => onSort(i + 1) }, colTitle(c)) : colTitle(c), c.f ? h('small', {}, `${c.tab}-${c.f}`) : null)))),
+    h('tbody', {}, r.rows.map((row) => h('tr', {}, row.map((v, i) => h('td', { class: isNum(r.columns[i]) ? 'n' : '' }, fmt(r.columns[i], v)))))))),
+    r.more ? h('p', { class: 'muted small' }, `Es gibt mehr Zeilen. Gezeigt sind die ersten ${nf(0).format(r.rows.length)}.`) : null);
+}
+
+/* ---------- Eigene Abfrage ---------- */
+const OPS = [['EQ', 'gleich'], ['NE', 'ungleich'], ['CP', 'enthält (auch mit *)'], ['GE', 'ab'], ['LE', 'bis'], ['GT', 'größer als'], ['LT', 'kleiner als'], ['BT', 'zwischen'], ['IN', 'einer von (mit Komma)'], ['EMPTY', 'ist leer'], ['FILLED', 'ist gefüllt']];
+const AGGS = [['', 'Wert zeigen'], ['COUNTD', 'Anzahl verschiedener'], ['SUM', 'Summe'], ['MIN', 'Kleinster'], ['MAX', 'Größter'], ['AVG', 'Mittelwert']];
+function builder() {
+  const B = S.B, page = h('div', {}, h('h1', {}, 'Eigene Abfrage'),
+    h('p', { class: 'sub' }, 'Tabelle wählen, weitere Tabellen per Klick verknüpfen, Felder ankreuzen, ausführen. Gelesen wird direkt aus SAP.'));
+  if (!S.tables) { page.append(h('span', { class: 'spin' })); tables().then(render).catch((e) => { page.append(h('div', { class: 'msg err' }, e.message)); }); return page;
+  }
+  page.append(h('div', { class: 'qb' }, panelTables(B), panelFields(B), panelRight(B)), resultArea());
+  return page;
+}
+function tablePicker(onPick, placeholder) {
+  const list = h('div', { class: 'list' });
+  const paint = (q) => {
+    const s = q.trim().toUpperCase(), hit = S.tables.filter((t) => !s || t.n.includes(s) || (t.t || '').toUpperCase().includes(s));
+    const top = ['QALS', 'QAVE', 'QAMV', 'QAMR', 'QMEL', 'QMFE', 'QMSM', 'QMUR', 'PLKO', 'PLPO', 'PLMK', 'MAPL', 'QPMK'];
+    hit.sort((a, b) => (top.indexOf(a.n) < 0 ? 99 : top.indexOf(a.n)) - (top.indexOf(b.n) < 0 ? 99 : top.indexOf(b.n)) || a.n.localeCompare(b.n));
+    list.replaceChildren(...hit.slice(0, 80).map((t) => h('button', { type: 'button', onclick: () => onPick(t.n) }, h('code', {}, t.n), h('span', { class: 'd' }, t.t))), hit.length ? '' : h('div', { class: 'msg' }, 'Keine Tabelle gefunden.'));
+  };
+  paint('');
+  return h('div', {}, h('label', { class: 'f' }, placeholder, h('input', { type: 'search', placeholder: 'Name oder Beschreibung, z. B. Prüflos', oninput: (e) => paint(e.target.value) })), h('p', { class: 'muted small' }, `${S.tables.length} Tabellen im Katalog`), list);
+}
+function panelTables(B) {
+  const p = h('section', { class: 'card', style: 'grid-column:auto' }, h('div', { class: 'card-h' }, h('h2', {}, h('span', { class: 'step' }, '1'), 'Tabellen')));
+  if (!B.base) { p.append(tablePicker((n) => { S.B = { ...newQuery(), base: n }; S.res = null; render(); }, 'Womit soll die Abfrage beginnen?')); return p; }
+  p.append(h('div', { class: 'chip' }, h('code', {}, B.base), ' ', h('span', { class: 'small' }, tabText(B.base)), h('div', { class: 'how' }, 'Ausgangstabelle')));
+  B.joins.forEach((j, i) => p.append(h('div', { class: 'chip' }, h('code', {}, j.tab), ' ', h('span', { class: 'small' }, tabText(j.tab)),
+    h('div', { class: 'how' }, 'verknüpft über ', j.cond.map((c) => `${c.lf} = ${c.rf}`).join(', ')),
+    h('div', { class: 'line' }, h('select', { 'aria-label': 'Art der Verknüpfung', onchange: (e) => { j.kind = e.target.value; } },
+      h('option', { value: 'I', selected: j.kind !== 'L' }, 'nur Zeilen mit Treffer'), h('option', { value: 'L', selected: j.kind === 'L' }, 'auch Zeilen ohne Treffer')),
+      h('button', { class: 'btn s', onclick: () => { const gone = B.joins.slice(i).map((x) => x.alias); B.joins.splice(i); B.cols = B.cols.filter((c) => !gone.includes(c.a)); B.filt = B.filt.filter((f) => !gone.includes(f.a)); B.sort = []; render(); } }, 'Entfernen')))));
+  p.append(h('button', { class: 'btn', onclick: joinDialog }, 'Tabelle verknüpfen'), ' ', h('button', { class: 'link', onclick: () => { S.B = newQuery(); S.res = null; render(); } }, 'Neu beginnen'));
+  return p;
+}
+function panelFields(B) {
+  const p = h('section', { class: 'card', style: 'grid-column:auto' }, h('div', { class: 'card-h' }, h('h2', {}, h('span', { class: 'step' }, '2'), 'Felder ankreuzen')));
+  if (!B.base) { p.append(h('p', { class: 'muted' }, 'Zuerst eine Tabelle wählen.')); return p; }
+  for (const a of aliases(B)) {
+    const list = h('div', { class: 'list', style: 'max-height:240px' }, h('div', { style: 'padding:10px' }, h('span', { class: 'spin' })));
+    const search = h('input', { type: 'search', 'aria-label': `Feld in ${a.tab} suchen`, placeholder: 'Feld suchen', oninput: () => paint() });
+    let fs = [];
+    const paint = () => {
+      const s = search.value.trim().toUpperCase();
+      list.replaceChildren(...fs.filter((f) => !s || f.f.includes(s) || (f.t || '').toUpperCase().includes(s)).map((f) => {
+        const on = B.cols.some((c) => c.a === a.alias && c.f === f.f && !c.agg);
+        return h('label', {}, h('input', { type: 'checkbox', checked: on, style: 'min-height:0', onchange: (e) => { if (e.target.checked) B.cols.push({ a: a.alias, f: f.f, agg: '' }); else B.cols = B.cols.filter((c) => !(c.a === a.alias && c.f === f.f && !c.agg)); B.sort = []; paintRight(); } }),
+          h('code', {}, f.f), f.k ? h('span', { class: 'key' }, 'Schlüssel') : null, h('span', { class: 'd' }, f.t));
+      }));
+    };
+    fieldsOf(a.tab).then((x) => { fs = x; paint(); }).catch((e) => list.replaceChildren(h('div', { class: 'msg err' }, e.message)));
+    p.append(h('div', { style: 'margin-bottom:14px' }, h('div', { class: 'line' }, h('code', {}, a.tab), h('span', { class: 'small muted' }, tabText(a.tab))), search, list));
+  }
+  return p;
+}
+let paintRight = () => {};
+function panelRight(B) {
+  const p = h('section', { class: 'card', style: 'grid-column:auto' });
+  paintRight = () => {
+    const al = aliases(B), opt = (sel) => al.map((a) => h('option', { value: a.alias, selected: a.alias === sel }, a.tab));
+    p.replaceChildren(h('div', { class: 'card-h' }, h('h2', {}, h('span', { class: 'step' }, '3'), 'Spalten, Filter, Ausführen')));
+    if (!B.base) { p.append(h('p', { class: 'muted' }, 'Zuerst eine Tabelle wählen.')); return; }
+    p.append(h('h3', { class: 'small', style: 'margin:0 0 6px' }, 'Spalten'));
+    if (!B.cols.length) p.append(h('p', { class: 'muted small' }, 'Noch keine Spalte. Felder links ankreuzen oder „Anzahl Zeilen“ hinzufügen.'));
+    B.cols.forEach((c, i) => p.append(h('div', { class: 'line' },
+      h('code', {}, c.f ? `${(al.find((a) => a.alias === c.a) || {}).tab}-${c.f}` : 'Anzahl Zeilen'),
+      c.f ? h('select', { 'aria-label': 'Darstellung', onchange: (e) => { c.agg = e.target.value; B.sort = []; } }, AGGS.map(([v, t]) => h('option', { value: v, selected: v === c.agg }, t))) : null,
+      h('button', { class: 'btn s', 'aria-label': 'Spalte entfernen', onclick: () => { B.cols.splice(i, 1); B.sort = []; render(); } }, 'Entfernen'))));
+    p.append(h('div', { class: 'line' }, h('button', { class: 'btn s', onclick: () => { B.cols.push({ a: 'T1', f: '', agg: 'COUNT' }); B.sort = []; paintRight(); } }, 'Anzahl Zeilen hinzufügen'),
+      h('span', { class: 'muted small' }, 'Mit Anzahl oder Summe wird nach den übrigen Spalten gruppiert.')));
+    p.append(h('h3', { class: 'small', style: 'margin:14px 0 6px' }, 'Filter'));
+    B.filt.forEach((f, i) => {
+      const fsel = h('select', { 'aria-label': 'Feld', onchange: (e) => { f.f = e.target.value; } });
+      const fill = () => fieldsOf((al.find((a) => a.alias === f.a) || al[0]).tab).then((fs) => { fsel.replaceChildren(...fs.map((x) => h('option', { value: x.f, selected: x.f === f.f }, `${x.f}  ${x.t || ''}`))); if (!f.f && fs[0]) f.f = fs[0].f; });
+      fill();
+      const noVal = f.op === 'EMPTY' || f.op === 'FILLED';
+      p.append(h('div', { class: 'line' },
+        h('select', { 'aria-label': 'Tabelle', onchange: (e) => { f.a = e.target.value; f.f = ''; fill(); } }, opt(f.a)), fsel,
+        h('select', { 'aria-label': 'Vergleich', onchange: (e) => { f.op = e.target.value; paintRight(); } }, OPS.map(([v, t]) => h('option', { value: v, selected: v === f.op }, t))),
+        noVal ? null : h('input', { 'aria-label': 'Wert', value: f.v || '', placeholder: 'Wert', oninput: (e) => { f.v = e.target.value; } }),
+        f.op === 'BT' ? h('input', { 'aria-label': 'bis Wert', value: f.v2 || '', placeholder: 'bis', oninput: (e) => { f.v2 = e.target.value; } }) : null,
+        h('button', { class: 'btn s', onclick: () => { B.filt.splice(i, 1); paintRight(); } }, 'Entfernen')));
+    });
+    p.append(h('div', { class: 'line' }, h('button', { class: 'btn s', onclick: () => { B.filt.push({ a: 'T1', f: '', op: 'EQ', v: '' }); paintRight(); } }, 'Filter hinzufügen')));
+    p.append(h('div', { class: 'line', style: 'margin-top:16px' },
+      h('button', { class: 'btn p', disabled: !B.cols.length || S.busy, onclick: runBuilder }, 'Ausführen'),
+      h('label', { class: 'small muted' }, 'höchstens ', h('select', { 'aria-label': 'Zeilenzahl', onchange: (e) => { B.maxrows = Number(e.target.value); } }, [100, 500, 1000, 5000].map((n) => h('option', { value: n, selected: n === B.maxrows }, n))), ' Zeilen')));
+    p.append(savedBox());
+  };
+  paintRight();
+  return p;
+}
+async function runBuilder() {
+  const B = S.B;
+  if (!B.base || !B.cols.length) return;
+  S.busy = true; S.err = ''; if (S.view === 'abfrage') render();
+  try { S.res = await runQuery({ ...B, filt: B.filt.filter((f) => f.f) }); } catch (e) { S.err = e.message; S.res = null; }
+  S.busy = false; if (S.view === 'abfrage') render();
+}
+function resultArea() {
+  const box = h('section', { class: 'card wide', style: 'margin-top:16px' }, h('div', { class: 'card-h' }, h('h2', {}, 'Ergebnis'),
+    S.res && S.res.rows.length ? h('div', { class: 'tools' }, h('button', { class: 'btn s', onclick: () => csv(S.res) }, 'Als CSV speichern')) : null));
+  if (S.busy) box.append(h('span', { class: 'spin', role: 'status', 'aria-label': 'lädt' }), ' SAP liest …');
+  else if (S.err) box.append(h('div', { class: 'msg err' }, S.err));
+  else if (!S.res) box.append(h('p', { class: 'muted' }, 'Noch nicht ausgeführt.'));
+  else {
+    const r = S.res, groupable = r.columns.length >= 2 && r.columns.length <= 3 && isNum(r.columns[r.columns.length - 1]) && r.columns.slice(0, -1).every((c) => !isNum(c)) && r.rows.length <= 60;
+    box.append(h('p', { class: 'muted small' }, `${nf(0).format(r.rows.length)} Zeilen. Ein Klick auf eine Überschrift sortiert.`));
+    if (groupable && r.rows.length) box.append(h('div', { style: 'max-width:760px;margin-bottom:16px' }, r.columns.length === 2 && r.columns[0].dt === 'DATS' ? timeChart(r) : barChart(r, {})));
+    box.append(resultTable(r, (col) => { const cur = S.B.sort[0]; S.B.sort = [{ col, desc: cur && cur.col === col ? !cur.desc : false }]; runBuilder(); }));
+  }
+  return box;
+}
+function csv(r) {
+  const esc = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+  const text = '\ufeff' + [r.columns.map((c) => esc(colTitle(c))).join(';'), ...r.rows.map((row) => row.map((v, i) => esc(fmt(r.columns[i], v))).join(';'))].join('\r\n');
+  const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/csv' })), download: `qm_abfrage_${today()}.csv` });
+  document.body.append(a); a.click(); a.remove();
+}
+/* Gespeicherte Abfragen: nur in diesem Browser */
+const store = { get() { try { return JSON.parse(localStorage.getItem('qmdash.abfragen') || '[]'); } catch (e) { return []; } }, set(v) { try { localStorage.setItem('qmdash.abfragen', JSON.stringify(v)); } catch (e) { /* kein Speicher */ } } };
+function savedBox() {
+  const all = store.get(), name = h('input', { 'aria-label': 'Name der Abfrage', placeholder: 'Name', style: 'flex:1 1 120px' });
+  return h('div', { style: 'margin-top:18px;border-top:1px solid var(--line);padding-top:12px' }, h('h3', { class: 'small', style: 'margin:0 0 6px' }, 'Meine Abfragen'),
+    h('div', { class: 'line' }, name, h('button', { class: 'btn s', disabled: !S.B.cols.length, onclick: () => { const n = name.value.trim(); if (!n) { name.focus(); return; } store.set([...store.get().filter((x) => x.name !== n), { name: n, q: clone(S.B) }]); paintRight(); } }, 'Speichern')),
+    all.length ? all.map((x) => h('div', { class: 'line' }, h('button', { class: 'link', onclick: () => { S.B = { ...newQuery(), ...clone(x.q) }; S.res = null; render(); runBuilder(); } }, x.name),
+      h('button', { class: 'btn s', 'aria-label': `Abfrage ${x.name} löschen`, onclick: () => { store.set(store.get().filter((y) => y.name !== x.name)); paintRight(); } }, 'Löschen')))
+      : h('p', { class: 'muted small' }, 'Gespeicherte Abfragen bleiben in diesem Browser.'));
+}
+/* Verknüpfen: Vorschläge aus SAP, sonst frei */
+function joinDialog() {
+  const B = S.B, dlg = $('#dlg'), al = aliases(B);
+  let from = al[al.length - 1].alias;
+  const body = h('div', {});
+  const nextAlias = () => { for (let i = 2; i < 30; i++) if (!al.some((a) => a.alias === 'T' + i)) return 'T' + i; };
+  const add = (tab, cond) => { B.joins.push({ tab, alias: nextAlias(), kind: 'I', cond: cond.map((c) => ({ la: from, lf: c.l, rf: c.r })) }); dlg.close(); render(); };
+  const free = (tab) => {
+    const fromTab = al.find((a) => a.alias === from).tab, rowsBox = h('div', {}), pairs = [];
+    body.replaceChildren(h('span', { class: 'spin' }));
+    Promise.all([fieldsOf(fromTab), fieldsOf(tab)]).then(([lf, rf]) => {
+      const same = rf.filter((x) => x.k && lf.some((y) => y.f === x.f));
+      (same.length ? same : rf.filter((x) => lf.some((y) => y.f === x.f)).slice(0, 1)).forEach((x) => pairs.push({ l: x.f, r: x.f }));
+      if (!pairs.length) pairs.push({ l: lf[0].f, r: rf[0].f });
+      const paint = () => rowsBox.replaceChildren(...pairs.map((p, i) => h('div', { class: 'line' },
+        h('select', { 'aria-label': `Feld in ${fromTab}`, onchange: (e) => { p.l = e.target.value; } }, lf.map((x) => h('option', { value: x.f, selected: x.f === p.l }, `${x.f}  ${x.t || ''}`))), ' = ',
+        h('select', { 'aria-label': `Feld in ${tab}`, onchange: (e) => { p.r = e.target.value; } }, rf.map((x) => h('option', { value: x.f, selected: x.f === p.r }, `${x.f}  ${x.t || ''}`))),
+        pairs.length > 1 ? h('button', { class: 'btn s', onclick: () => { pairs.splice(i, 1); paint(); } }, 'Entfernen') : null)));
+      paint();
+      body.replaceChildren(h('p', {}, h('code', {}, fromTab), ' mit ', h('code', {}, tab), ' verknüpfen über:'), rowsBox,
+        h('div', { class: 'line' }, h('button', { class: 'btn s', onclick: () => { pairs.push({ l: lf[0].f, r: rf[0].f }); paint(); } }, 'Weiteres Feldpaar'), h('button', { class: 'btn p', onclick: () => add(tab, pairs) }, 'Verknüpfen')));
+    }).catch((e) => body.replaceChildren(h('div', { class: 'msg err' }, e.message)));
+  };
+  const load = () => {
+    const fromTab = al.find((a) => a.alias === from).tab;
+    body.replaceChildren(h('span', { class: 'spin' }), ' SAP sucht passende Tabellen …');
+    api('related', { table: fromTab }).then((rel) => {
+      const used = al.map((a) => a.tab), list = h('div', { class: 'list' });
+      const paint = (q) => {
+        const s = q.trim().toUpperCase(), hit = rel.filter((x) => !used.includes(x.n) && (!s || x.n.includes(s) || (x.t || '').toUpperCase().includes(s)));
+        list.replaceChildren(...hit.slice(0, 120).map((x) => h('button', { type: 'button', onclick: () => add(x.n, x.cond) }, h('code', {}, x.n),
+          h('span', { class: 'd' }, `${x.t || ''} · ${x.kind === 'child' ? 'Einzelsätze dazu' : 'Stammdaten dazu'} · über ${x.cond.map((c) => c.l).join(', ')}`))), hit.length ? '' : h('div', { class: 'msg' }, 'Kein Vorschlag. Unten frei verknüpfen.'));
+      };
+      paint('');
+      body.replaceChildren(h('label', { class: 'f' }, `Vorschläge zu ${fromTab} (ein Klick verknüpft)`, h('input', { type: 'search', placeholder: 'Vorschläge durchsuchen', oninput: (e) => paint(e.target.value) })), list,
+        h('details', { style: 'margin-top:12px' }, h('summary', { style: 'cursor:pointer;min-height:44px;display:flex;align-items:center' }, 'Andere Tabelle frei verknüpfen'), tablePicker((n) => free(n), 'Tabelle')));
+    }).catch((e) => body.replaceChildren(h('div', { class: 'msg err' }, e.message)));
+  };
+  dlg.replaceChildren(h('div', { class: 'card-h' }, h('h2', {}, 'Tabelle verknüpfen'), h('button', { class: 'btn s', onclick: () => dlg.close() }, 'Schließen')),
+    al.length > 1 ? h('label', { class: 'f', style: 'margin-bottom:10px' }, 'Verknüpfen mit', h('select', { onchange: (e) => { from = e.target.value; load(); } }, al.map((a) => h('option', { value: a.alias, selected: a.alias === from }, a.tab)))) : null, body);
+  dlg.showModal(); load();
+}
+
+/* ---------- Start ---------- */
+if (location.hash && [...DASH.map((d) => d.id), 'abfrage'].includes(location.hash.slice(1))) S.view = location.hash.slice(1);
+render();
+api('info').then((i) => { $('#sys').textContent = `SAP ${i.system} · Mandant ${i.client} · ${i.user}`; }).catch((e) => { $('#sys').textContent = e.message; });
+tables().catch(() => {});
+</script>
+</body>
+</html>

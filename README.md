@@ -1,0 +1,59 @@
+# SAP QM Dashboards
+
+Live-Auswertungen auf SAP-QM-Daten im Browser: fertige Dashboards für Prüflose und Prüfergebnisse, QM-Meldungen, offene Maßnahmen und Prüfpläne, dazu ein Abfrage-Baukasten, in dem man QM-Tabellen mit ein paar Klicks verknüpft (wie SQ01, aber für Endanwender).
+
+Die Anwendung läuft direkt auf dem SAP-System: Ein HTTP-Dienst in SAP liefert die Seite und die Daten. Es gibt keinen Zwischenserver und keine Datenkopie; gelesen wird immer der aktuelle Stand. Anmeldung und Berechtigungen kommen von SAP, der Dienst liest nur.
+
+| Ordner | Inhalt |
+|---|---|
+| [`web/`](web) | Die Webanwendung (`index.html`, ohne Build-Schritt) und Werkzeuge |
+| [`abap/`](abap) | Die ABAP-Klassen des HTTP-Dienstes im abapGit-Format (`abap/src`) |
+
+## Funktionen
+
+- **Dashboards:** Kennzahlen, Balken- und Monatsdiagramme und Listen. Jede Auswertung lässt sich mit „Als Abfrage öffnen“ im Baukasten weiterbearbeiten. Filter nach Werk und Datum.
+- **Eigene Abfrage:** Tabelle wählen, weitere Tabellen per Klick verknüpfen (SAP schlägt passende Tabellen über gleiche Schlüsselfelder vor), Felder ankreuzen, filtern, Anzahl oder Summen bilden, sortieren, als CSV speichern. Abfragen lassen sich im Browser speichern.
+- **Tabellenkatalog:** alle Datenbanktabellen aus Paketen der Anwendungskomponente QM, dazu einige Nachbartabellen (Plankopf, Vorgänge, Material, Lieferant, Arbeitsplatz, Status).
+
+## Aufbau in SAP
+
+| Objekt | Zweck |
+|---|---|
+| `ZCL_QM_DASH_API` | HTTP-Dienst: Tabellenkatalog, Felder, Verknüpfungsvorschläge, Abfrage |
+| `ZCL_QM_DASH_UI` | Die Seite, erzeugt aus `web/index.html` |
+
+Einrichten:
+
+1. Beide Klassen ins System holen (abapGit oder in Eclipse anlegen und Quelltext einfügen) und aktivieren.
+2. In SICF unter `/default/sap/bc` einen Dienst `zqm_dash` anlegen, als Handler `ZCL_QM_DASH_API` eintragen, Dienst aktivieren.
+3. Im Browser `http(s)://<SAP-Host>:<Port>/sap/bc/zqm_dash/?sap-client=<Mandant>` öffnen.
+
+Schnittstelle des Dienstes (alle Antworten JSON):
+
+| Aufruf | Antwort |
+|---|---|
+| `GET api/info` | Benutzer, System, Mandant |
+| `GET api/tables` | Tabellen mit Text und Schlüsselfeldern |
+| `GET api/fields?table=QALS` | Felder einer Tabelle |
+| `GET api/related?table=QALS` | Tabellen, die sich über Schlüsselfelder verknüpfen lassen |
+| `POST api/query` | Ergebnis einer Abfrage mit Verknüpfungen, Filtern, Verdichtung, Sortierung |
+
+Sicherheit: Der Dienst liest nur. Er lässt nur Tabellen des Katalogs zu, prüft je Tabelle die Anzeigeberechtigung (wie SE16), prüft jeden Tabellen- und Feldnamen gegen das Dictionary und begrenzt das Ergebnis auf höchstens 5.000 Zeilen.
+
+## Entwickeln ohne SAP
+
+```
+cd web
+node werkzeuge/demo-server.mjs
+```
+
+Dann `http://localhost:8090/` öffnen. Der Demo-Server liefert dieselbe Schnittstelle mit erfundenen Beispieldaten.
+
+Nach einer Änderung an `web/index.html`:
+
+```
+cd web
+node werkzeuge/abap-seite-erzeugen.mjs
+```
+
+Das erzeugt `abap/src/zcl_qm_dash_ui.clas.abap` neu; die Klasse danach in SAP aktivieren.
