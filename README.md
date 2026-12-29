@@ -8,6 +8,7 @@ Die Anwendung läuft direkt auf dem SAP-System: Ein HTTP-Dienst in SAP liefert d
 |---|---|
 | [`web/`](web) | Die Webanwendung (`index.html`, ohne Build-Schritt) und Werkzeuge |
 | [`abap/`](abap) | Die ABAP-Klassen des HTTP-Dienstes im abapGit-Format (`abap/src`) |
+| [`fiori/`](fiori) | Einrichtung der Kachel im SAP Fiori Launchpad: alle Werte für Kataloge und Rolle, Stand im Testsystem |
 
 ## Funktionen
 
@@ -35,16 +36,9 @@ Einrichten:
 
 ### Kachel im SAP Fiori Launchpad
 
-Die Dashboards lassen sich als Kachel ins Launchpad hängen. Die Anwendung bleibt dieselbe; die Kachel öffnet den HTTP-Dienst.
+Die Dashboards lassen sich als Kachel ins Launchpad hängen: technischer Katalog `ZQM_DASH_TC` mit einer URL-App auf `/sap/bc/zqm_dash/`, Fachkatalog `ZQM_DASH_BC`, dazu eine Rolle. Alle Schritte und Werte stehen in [`fiori/README.md`](fiori/README.md).
 
-| Schritt | Transaktion | Inhalt |
-|---|---|---|
-| 1. Technischer Katalog | `/UI2/FLPAM` | Katalog `ZQM_DASH_TC`, darin eine „URL App“: Semantisches Objekt `InspectionLot`, Aktion `showDashboards`, Ziel-URL `/sap/bc/zqm_dash/`, Kachel „QM Dashboards“ |
-| 2. Fachkatalog | `/UI2/FLPCM_CONF` | Katalog `ZQM_DASH_BC`, Kachel und Zielzuordnung aus `ZQM_DASH_TC` als Referenz hinzufügen |
-| 3. Rolle | `PFCG` | Rolle anlegen, im Menü den Launchpad-Katalog `ZQM_DASH_BC` aufnehmen, Benutzer zuordnen |
-| 4. Seite (optional) | Apps „Bereiche verwalten“ und „Seiten verwalten“ | Kachel auf eine Seite legen; ohne das findet man sie im App Finder |
-
-Im Testsystem sind die Schritte 1 und 2 erledigt (beide Kataloge als lokale Objekte). Schritt 3 steht aus: Dem Testbenutzer fehlt die Berechtigung für `PFCG`. Solange keine Rolle den Katalog enthält, zeigt das Launchpad die Kachel nicht an; das Öffnen über die Kachel ist deshalb noch nicht getestet.
+Im Testsystem sind beide Kataloge angelegt. Die Rolle steht aus, weil dem Testbenutzer die Berechtigung für `PFCG` fehlt; die Kachel ist deshalb im Launchpad noch nicht sichtbar und das Öffnen über die Kachel nicht getestet.
 
 Schnittstelle des Dienstes (alle Antworten JSON):
 
