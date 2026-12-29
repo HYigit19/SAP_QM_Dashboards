@@ -41,7 +41,7 @@ Einrichten:
    - **Im SAP GUI:** Transaktion `ZQM_DASH`, `ZQM_CHECK` oder `ZQM_ASK` starten. Die Seite erscheint im SAP-GUI-Fenster, ohne weitere Anmeldung.
    - **Im Browser:** `http(s)://<SAP-Host>:<Port>/sap/bc/zqm_dash/?sap-client=<Mandant>` öffnen (Health Check: `…/zqm_dash/check/`, Fragen: `…/zqm_dash/ask/`) und mit SAP-Benutzer und Kennwort anmelden.
 
-**Stand:** Am 29.12.2026 in einem S/4HANA-2023-System eingerichtet und mit echten Daten getestet, alle drei Transaktionen über das SAP GUI. Die Trefferzahlen aller 15 Prüfungen des Health Check und fünf Antworten von QM Fragen stimmen mit unabhängigen SQL-Abfragen im selben System überein. Nicht getestet: die Anmeldung im Browser mit Kennwort, das Speichern als CSV im SAP-GUI-Fenster, Benutzer mit weniger Berechtigungen.
+**Stand:** Am 29.12.2026 in einem S/4HANA-2023-System eingerichtet und mit echten Daten getestet, alle drei Transaktionen über das SAP GUI. Die Trefferzahlen aller 15 Prüfungen des Health Check und vier Antworten von QM Fragen stimmen mit unabhängigen SQL-Abfragen im selben System überein. Nicht getestet: die Anmeldung im Browser mit Kennwort, das Speichern als CSV im SAP-GUI-Fenster, Benutzer mit weniger Berechtigungen.
 
 Zwei Festlegungen, die man kennen sollte:
 
