@@ -32,7 +32,7 @@ Einrichten:
    - **Im SAP GUI:** Transaktion `ZQM_DASH` starten. Die Seite erscheint im SAP-GUI-Fenster, ohne weitere Anmeldung.
    - **Im Browser:** `http(s)://<SAP-Host>:<Port>/sap/bc/zqm_dash/?sap-client=<Mandant>` öffnen und mit SAP-Benutzer und Kennwort anmelden.
 
-**Stand:** Am 29.12.2026 in einem S/4HANA-2023-System eingerichtet und mit echten Daten getestet (Dashboards und eine verknüpfte Abfrage über das SAP GUI). Die Anmeldung im Browser mit Kennwort ist nicht getestet.
+**Stand:** Am 29.12.2026 in einem S/4HANA-2023-System eingerichtet und mit echten Daten getestet (Dashboards und eine verknüpfte Abfrage über das SAP GUI). Am 30.12.2026 dort auf den Stand dieses Repositorys gebracht (ohne Health Check und Fragen) und erneut geprüft: Kennzahlen der Startseite und die Übernahme einer Abfrage aus QM Health Check und QM Fragen. Die Anmeldung im Browser mit Kennwort ist nicht getestet.
 
 Zwei Festlegungen, die man kennen sollte:
 
